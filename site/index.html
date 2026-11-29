@@ -422,6 +422,8 @@ body.mmfs .mmstage .mmctl{justify-content:center;margin:0}
 .mmgrid .mmright{grid-area:s;position:sticky;top:8px;min-width:0}
 .mmgrid .mmright .mapwrap{aspect-ratio:auto;height:var(--mmside,calc(100vh - 380px));max-height:none;min-height:300px;margin-top:0}
 .mmgrid .mmleft .tips{grid-template-columns:1fr}
+.mmgrid .mmlb{display:flex;flex-direction:column}
+.mmgrid .mmlb .mmleg{order:99;margin-top:10px}
 @media (max-width:1000px){ .mmgrid{display:block} .mmgrid .mmright{position:static} .mmgrid .mmright .mapwrap{aspect-ratio:1146/1175;height:auto;max-height:max(320px, calc(100vh - 150px));margin-top:10px} }
 .mmmore{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .mapwrap{position:relative;display:grid;margin:10px 0 0;width:100%;border-radius:12px;overflow:auto;aspect-ratio:1146/1175;max-height:max(320px, calc(100vh - 150px));overscroll-behavior:contain;touch-action:pan-x pan-y;background:#0a1433;border:1px solid var(--line);-webkit-overflow-scrolling:touch}
@@ -440,7 +442,7 @@ body.mmfs .mmstage .mmctl{justify-content:center;margin:0}
 #mmWrap.dragging{cursor:grabbing}
 #mmInner img{pointer-events:none}
 
-.tabs{position:relative;z-index:20;display:grid;grid-template-columns:repeat(3,1fr) auto;gap:6px;margin:0 0 14px;padding:6px;border-radius:14px;
+.tabs{position:relative;z-index:20;display:grid;grid-template-columns:repeat(4,1fr) auto;gap:6px;margin:0 0 14px;padding:6px;border-radius:14px;
   background:#0a1236ee;border:1px solid var(--line);backdrop-filter:blur(8px)}
 .tabs button{border:none;border-radius:10px;padding:10px 4px;background:transparent;color:#cfd8ff;cursor:pointer;
   font-family:var(--fnf);font-size:clamp(14px,3.8vw,19px);letter-spacing:.02em;white-space:nowrap}
@@ -529,6 +531,32 @@ body .tabs{max-width:948px;margin-left:auto;margin-right:auto}
 .hdrow span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 .hdrow:hover{background:rgba(62,197,255,.1)}
 .hdrow.on{background:rgba(255,216,74,.15)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,160%);background:#1b2a7a;border:2px solid #ffd84a;color:#fff;padding:12px 18px;border-radius:14px;z-index:10000;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:transform .35s;font-size:15px;max-width:90vw;cursor:pointer}
+#toast.show{transform:translate(-50%,0)}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:6px}
+.rec{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;background:#0d1748;border:1px solid var(--line)}
+.rec.go{cursor:pointer}.rec.go:hover{border-color:#2fb6ff}
+.rec .ri{font-size:22px}.rec .rk{font-size:12px;color:var(--muted)}.rec .rv{font-weight:800;font-size:20px;color:#ffd84a}.rec .rw{font-size:11px;color:var(--muted)}
+.ccsearch{flex:1 1 200px;max-width:340px;background:#0b1640;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;text-transform:none;letter-spacing:0}
+.ccm .nt{grid-column:1/-1;font-size:12px;color:#ffe9a8;white-space:pre-wrap}
+.mmnote{display:block;width:100%;box-sizing:border-box;margin-top:8px;background:#0b1640;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;resize:none;overflow:hidden;min-height:38px}
+.cmpbox{margin-top:10px;padding:10px;border-radius:12px;background:#0d1748;border:1px solid #ff5ad1}
+.cmphd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700;font-size:14px}.cmphd .mmsel{flex:1 1 220px;margin:0;width:auto}
+.cmpt{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}.cmpt td,.cmpt th{padding:4px 6px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06)}
+.cmpt th i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.cmpt td.win{color:#5fff8a;font-weight:800}.cmpt td:first-child{color:var(--muted)}
+.keygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 16px}
+.keyrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;padding:3px 0}
+.keyb{min-width:92px;justify-content:center}
+.trtop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.trtop>div{background:#0d1748;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.trtop .k{font-size:12px;color:var(--muted)}.trtop .v{font-size:28px;font-weight:800;color:#ffd84a}.trtop small{font-size:15px;color:var(--muted)}
+.trbar{height:10px;border-radius:6px;background:#0b1640;margin:10px 0 4px;overflow:hidden}.trbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd84a,#ffb21a)}
+.trg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:6px}
+.trt{background:#0d1748;border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px}
+.trt.own{border-color:#2fd3a0;background:rgba(47,211,160,.08)}
+.trt .trp .pic{width:100%;height:120px;border-radius:8px;object-fit:cover;display:block}.trt .trp .pic.contain{object-fit:contain;background:#0b1640}
+.trt .trn{font-weight:700;font-size:14px;line-height:1.2}.trt .trs{font-size:12px;color:#ffe9a8}
+.trt .mmbtn{justify-content:center;margin-top:auto}
+@media (max-width:560px){ .tabs button{font-size:13px;padding:10px 2px} .trtop .v{font-size:22px} }
 .tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px;margin-top:6px}
 .tip{padding:8px 10px;border-radius:10px;background:#0d1748;border:1px solid var(--line);cursor:pointer;font-size:13px}
 .tip b{display:block;font-weight:700}
@@ -551,6 +579,7 @@ body .tabs{max-width:948px;margin-left:auto;margin-right:auto}
   <nav class="tabs" id="tabs">
     <button data-tab="real-chests" class="on">📊 Chests</button>
     <button data-tab="match-map">🗺️ Match Map</button>
+    <button data-tab="tracker">🏆 Tracker</button>
     <button data-tab="simulator">🎁 Simulator</button>
     <button data-tab="settings" title="Settings" style="padding-left:14px;padding-right:14px">⚙️<span class="tlx"> Settings</span></button>
   </nav>
@@ -603,6 +632,10 @@ body .tabs{max-width:948px;margin-left:auto;margin-right:auto}
     </div>
   </details>
 
+  <details class="panel" open data-sec="tracker">
+    <summary>Treasure tracker</summary>
+    <div id="trOut"></div>
+  </details>
   <details class="panel setp" open data-sec="settings">
     <summary>Settings</summary>
     <div id="setOut"></div>
@@ -1316,7 +1349,7 @@ function setFs(v){ mmFs=v; document.body.classList.toggle("mmfs",v);
   setTimeout(()=>{ applyMapSize(); if(mm&&mm.matches&&mm.matches.length) renderMap(); hdUpdate(); }, 150); }
 document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElement&&mmFs) setFs(false); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&mmFs) setFs(false); });
-let mmLimit=60, ccShown=15, appInfo=null;
+let mmLimit=60, ccShown=15, appInfo=null, ccQ="";
 let avgLast10=false; try{ avgLast10=localStorage.getItem("fnAvgLast10")==="1"; }catch(e){} // how many recent matches the PC app sends ("Show more" raises it)
 let mmDiag="", mm=null, mmSel=0, mmT=1e9, mmZoom=1, mmTimer=null, mmHere=null;
 let mmSpeed=30, mmFollow=true; try{ mmSpeed=+localStorage.getItem("fnMapSpeed")||30; mmFollow=localStorage.getItem("fnMapFollow")!=="0"; }catch(e){}
@@ -1633,7 +1666,7 @@ function renderMap(exp){
       if(grp.length>1){ grp.forEach(j=>used.add(j)); const cx=grp.reduce((s,j)=>s+marks[j][0],0)/grp.length, cy=grp.reduce((s,j)=>s+marks[j][1],0)/grp.length;
         badges+=`<g transform="translate(${(cx+R*.95).toFixed(1)},${(cy-R*.95).toFixed(1)}) scale(${IS.toFixed(3)})"><circle r="4.4" fill="#fff" stroke="#000" stroke-width="1.2"/><text y="2.2" text-anchor="middle" font-size="6.4" font-weight="900" fill="#000" font-family="Inter,Arial,sans-serif">${grp.length}</text></g>`; } }); }
   if(!exp){ mmMarks=mmSimple?[]:marks.filter(a=>!meOff||a[2]==="sqdeath"); mmMarkR=6.6*IS; mmT0=t0; }
-  const svg=mmSimple?`<svg viewBox="0 0 ${MAPW} ${MAPH}" xmlns="http://www.w3.org/2000/svg">${storm}${meOff?"":simpleSvg}${exp?"":tipsSvg(m,ik*.9)}</svg>`:`<svg viewBox="0 0 ${MAPW} ${MAPH}" xmlns="http://www.w3.org/2000/svg">${storm}${busSvg}${squadSvg}${meOff?"":`${lines}${extraSvg}${chests}${landPin}${elims}${treSvg}${end}${me}`}${exp?"":tipsSvg(m,ik*.9)}${badges}${calib&&calib.anchors?calib.anchors.map(c=>`<g stroke="#ff3df2" stroke-width="${2.5*k}"><line x1="${c.P[0]-9*k}" y1="${c.P[1]}" x2="${c.P[0]+9*k}" y2="${c.P[1]}"/><line x1="${c.P[0]}" y1="${c.P[1]-9*k}" x2="${c.P[0]}" y2="${c.P[1]+9*k}"/></g>`).join(""):""}</svg>`;
+  const svg=mmSimple?`<svg viewBox="0 0 ${MAPW} ${MAPH}" xmlns="http://www.w3.org/2000/svg">${storm}${cmpSvg(m,tc,lw,IS)}${meOff?"":simpleSvg}${exp?"":tipsSvg(m,ik*.9)}</svg>`:`<svg viewBox="0 0 ${MAPW} ${MAPH}" xmlns="http://www.w3.org/2000/svg">${storm}${busSvg}${squadSvg}${cmpSvg(m,tc,lw,IS)}${meOff?"":`${lines}${extraSvg}${chests}${landPin}${elims}${treSvg}${end}${me}`}${exp?"":tipsSvg(m,ik*.9)}${badges}${calib&&calib.anchors?calib.anchors.map(c=>`<g stroke="#ff3df2" stroke-width="${2.5*k}"><line x1="${c.P[0]-9*k}" y1="${c.P[1]}" x2="${c.P[0]+9*k}" y2="${c.P[1]}"/><line x1="${c.P[0]}" y1="${c.P[1]-9*k}" x2="${c.P[0]}" y2="${c.P[1]+9*k}"/></g>`).join(""):""}</svg>`;
   const stats=[m.placement?`#${m.placement}`:null, m.kills!=null?`${m.kills} elim${m.kills===1?"":"s"}`:null, (()=>{ const c=m.chests||[], typed=c.some(x=>x.length>4); const mine=typed?c.filter(x=>(x[4]??0)===0).length:c.length, sq=squadChestCount(m);
     const est=useEst()?squadEstTotal(m):0;
     return (typed?`${mine} chests`:`${mine} containers`)+(inclSquad&&(sq||est)?` +${sq} squad seen${est>sq?` (~${est} est.)`:""}`:""); })(), m.downs&&m.downs.length?`${m.downs.length} down${m.downs.length===1?"":"s"}`:null, m.keys&&m.keys.length?`🔑 ${m.keys.length} key${m.keys.length===1?"":"s"}`:null, `${mmClock(tEnd-t0)} long`].filter(Boolean);
@@ -1642,7 +1675,9 @@ function renderMap(exp){
   if(inner){ inner.querySelector(":scope > svg:not(.spotl)").outerHTML=svg; hdUpdate(); spotsUpdate(ik, m); timelineMark(tc); if($("mmDiag")) $("mmDiag").textContent=mmDiag; $("mmTime").textContent=`${mmClock(tc-t0)} / ${mmClock(tEnd-t0)}`; $("mmRange").value=tc; return; }
   if(window.mmHideTip) mmHideTip();
   $("mmOut").innerHTML=`${mmSide?`<div class="mmgrid"><div class="mmleft">`:""}
-    <div class="mmpick">${mm.matches.length>1?`<select class="mmsel" id="mmPick">${mm.matches.map((x,i)=>mmFavOnly&&!isFav(x.file)&&i!==mmSel?"":`<option value="${i}" ${i===mmSel?"selected":""}>${isFav(x.file)?"★ ":""}${when(new Date(x.start).getTime())} · ${prettyMode(x.playlist)}${x.placement?` · #${x.placement}`:""}${x.kills!=null?` · ${x.kills} elims`:""}</option>`).join("")}</select>`:""}${m.file&&!mm.demo?`<button class="mmbtn ${isFav(m.file)?"on":""}" id="mmFav" title="Favorite this match">${isFav(m.file)?"★ Favorite":"☆ Favorite"}</button><button class="mmbtn ${mmFavOnly?"on":""}" id="mmFavOnly">★ Favorites only</button>`:""}</div>
+    <div class="mmpick">${mm.matches.length>1?`<select class="mmsel" id="mmPick">${mm.matches.map((x,i)=>mmFavOnly&&!isFav(x.file)&&i!==mmSel?"":`<option value="${i}" ${i===mmSel?"selected":""}>${isFav(x.file)?"★ ":""}${when(new Date(x.start).getTime())} · ${prettyMode(x.playlist)}${x.placement?` · #${x.placement}`:""}${x.kills!=null?` · ${x.kills} elims`:""}${noteOf(x.file)?" · 📝":""}</option>`).join("")}</select>`:""}${m.file&&!mm.demo?`<button class="mmbtn ${isFav(m.file)?"on":""}" id="mmFav" title="Favorite this match">${isFav(m.file)?"★ Favorite":"☆ Favorite"}</button><button class="mmbtn ${mmFavOnly?"on":""}" id="mmFavOnly">★ Favorites only</button>`:""}${mm.matches.length>1?`<button class="mmbtn ${cmpMatch()?"on":""}" id="mmCmp" title="Show another match's route on top of this one">⚖️ Compare</button>`:""}</div>
+    ${m.file&&!mm.demo?`<textarea class="mmnote" id="mmNote" rows="1" placeholder="📝 Add a note about this match…">${esc(noteOf(m.file))}</textarea>`:""}
+    ${cmpHTML(m)}
     ${IS_APP&&mm.available>mm.matches.length?`<div class="mmmore"><span class="note" style="margin:0">Showing your newest ${mm.matches.length} of ${mm.available} matches</span><button class="mmbtn" id="mmMore">Show ${Math.min(60,mm.available-mm.matches.length)} more</button><button class="mmbtn" id="mmAll">Show all</button></div>`:""}
     <div class="mmstat">${stats.map(t=>`<span class="pz" style="--c:#2fb6ff">${t}</span>`).join("")}</div>
     ${treasureChips(m)}
@@ -1654,7 +1689,7 @@ function renderMap(exp){
     <div class="mmctl"><button class="mmbtn" id="mmPlay">▶</button><input type="range" id="mmRange" min="${t0}" max="${tEnd}" step="0.5" value="${tc}"><span class="tm" id="mmTime">${mmClock(tc-t0)} / ${mmClock(tEnd-t0)}</span>
       <select id="mmSpeed" class="mmspd" title="Playback speed">${[1,2,5,10,20,30,60,120].map(v=>`<option value="${v}" ${v===mmSpeed?"selected":""}>${v}×</option>`).join("")}</select>
       <button class="mmbtn ${mmFollow?"on":""}" id="mmFollow" title="Keep the map centered on you while it plays (when zoomed in)">🎯 Follow</button></div>
-    <div class="mmctl mmtog"><button class="mmbtn ${mapShowChests?"on":""}" id="mmChests">📦 Chests</button><button class="mmbtn ${mmAmmo?"on":""}" id="mmAmmo">🟩 Ammo boxes</button><button class="mmbtn ${mmPlaces?"on":""}" id="mmPlaces">🏷️ Names</button><button class="mmbtn ${mmStorm?"on":""}" id="mmStorm">🌀 Storm</button><button class="mmbtn ${mmElims?"on":""}" id="mmElims">✕ Elims</button><button class="mmbtn ${mmDowns?"on":""}" id="mmDowns">▾ Downs</button><button class="mmbtn ${mmEmotes?"on":""}" id="mmEmotes" title="Where you (and your squad) emoted">💃 Emotes</button>${(m.squad||[]).some(p=>p.chests&&p.chests.length)||mmCcMatch(m)?.mateChests?`<button class="mmbtn ${inclSquad?"on":""}" id="mmSqCh">👥 Squad Chests</button>`:""}${inclSquad&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<button class="mmbtn ${inclEst?"on":""}" id="mmSqEst" title="Add a guess from the chest spots your teammates stood next to">◌ Squad estimates</button>`:""}<button class="mmbtn ${mmSimple?"on":""}" id="mmSimple">🟥 Simple</button><button class="mmbtn" id="mmZoomReset">⤢ Fit</button><button class="mmbtn ${mmFs?"on":""}" id="mmFs" title="Full screen (Esc to leave)">⛶ ${mmFs?"Exit full screen":"Full screen"}</button><button class="mmbtn" id="mmSave">💾 Save Image</button><button class="mmbtn" id="mmGif">🎞️ Save GIF</button><span class="note" style="margin:0">Scroll or pinch to zoom, drag to move</span></div></div>
+    <div class="mmctl mmtog"><button class="mmbtn ${mapShowChests?"on":""}" id="mmChests">📦 Chests</button><button class="mmbtn ${mmAmmo?"on":""}" id="mmAmmo">🟩 Ammo boxes</button><button class="mmbtn ${mmPlaces?"on":""}" id="mmPlaces">🏷️ Names</button><button class="mmbtn ${mmStorm?"on":""}" id="mmStorm">🌀 Storm</button><button class="mmbtn ${mmElims?"on":""}" id="mmElims">✕ Elims</button><button class="mmbtn ${mmDowns?"on":""}" id="mmDowns">▾ Downs</button><button class="mmbtn ${mmEmotes?"on":""}" id="mmEmotes" title="Where you (and your squad) emoted">💃 Emotes</button>${(m.squad||[]).some(p=>p.chests&&p.chests.length)||mmCcMatch(m)?.mateChests?`<button class="mmbtn ${inclSquad?"on":""}" id="mmSqCh">👥 Squad Chests</button>`:""}${inclSquad&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<button class="mmbtn ${inclEst?"on":""}" id="mmSqEst" title="Add a guess from the chest spots your teammates stood next to">◌ Squad estimates</button>`:""}<button class="mmbtn ${mmSimple?"on":""}" id="mmSimple">🟥 Simple</button><button class="mmbtn" id="mmZoomReset">⤢ Fit</button><button class="mmbtn ${mmFs?"on":""}" id="mmFs" title="Full screen (Esc to leave)">⛶ ${mmFs?"Exit full screen":"Full screen"}</button><button class="mmbtn" id="mmSave">💾 Save Image</button><button class="mmbtn" id="mmGif">🎞️ Save GIF</button><button class="mmbtn" id="mmShare" title="A tall picture for Discord or a phone story">📱 Share card</button><span class="note" style="margin:0">Scroll or pinch to zoom, drag to move</span></div></div>
   ${mmSide?`</div><div class="mmleft mmlb">`:""}
     <div class="mmleg">${PHASES.map(p=>`<span><i style="background:${p.c}"></i>${p.n}</span>`).join("")}<span>⬇ landed</span>${mmMatch()&&mmMatch().bus?`<span style="color:#3ec5ff">››› bus</span>`:""}<span>🟨 chest</span><span style="color:#5fd35a">■ ammo box</span><span style="color:#b9c0d0">■ other</span><span style="color:#ff6b5e">✕ elim</span><span style="color:#ffa04d">▾ down</span><span style="color:#ffd84a">🔑 key</span><span>☠ / 👑 end</span><span style="color:#c58bff">◯ storm</span></div>
     ${timelineHTML(m)}
@@ -1668,6 +1703,12 @@ function renderMap(exp){
       if(tipSel!=null){ const d=dryFor(m,mmSel)[i]; stopPlay(); mmT=d.b; } }
     const y=scrollY; $("mmOut").innerHTML=""; renderMap(); scrollTo(0,y);
     if(tipSel!=null||tipRoute){ const wrap=$("mmWrap"); if(wrap){ const r=wrap.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.5) wrap.scrollIntoView({behavior:"smooth",block:"start"}); } } });
+  if($("mmCmp")) $("mmCmp").onclick=()=>{ if(cmpMatch()) cmpFile=null; else { const o=mm.matches[mmSel+1]||mm.matches[mmSel-1]; cmpFile=o?o.file:null; } $("mmOut").innerHTML=""; renderMap(); };
+  if($("mmCmpPick")) $("mmCmpPick").onchange=e=>{ cmpFile=e.target.value; $("mmOut").innerHTML=""; renderMap(); };
+  if($("mmNote")){ const ta=$("mmNote"), fit=()=>{ ta.style.height="auto"; ta.style.height=ta.scrollHeight+"px"; }; fit();
+    ta.oninput=()=>{ fit(); clearTimeout(ta._t); ta._t=setTimeout(()=>{ setNote(m.file,ta.value); },350); };
+    ta.onblur=()=>{ setNote(m.file,ta.value); const o=$("mmPick")&&$("mmPick").querySelector(`option[value="${mmSel}"]`); if(o) o.textContent=o.textContent.replace(/ · 📝$/,"")+(noteOf(m.file)?" · 📝":""); if(cc) renderCC(); }; }
+  if($("mmShare")) $("mmShare").onclick=saveShareCard;
   if($("mmFav")) $("mmFav").onclick=()=>{ toggleFav(m.file); $("mmOut").innerHTML=""; renderMap(); if(cc) renderCC(); };
   if($("mmFavOnly")) $("mmFavOnly").onclick=()=>{ mmFavOnly=!mmFavOnly; if(mmFavOnly&&!isFav(m.file)){ const j=mm.matches.findIndex(x=>isFav(x.file)); if(j>=0){ mmSel=j; mmT=1e9; stopPlay(); } } $("mmOut").innerHTML=""; renderMap(); if(cc) renderCC(); };
   if($("mmPick")) $("mmPick").onchange=e=>{ tipSel=null; tipRoute=false; mmSel=+e.target.value; mmT=1e9; stopPlay(); $("mmOut").innerHTML=""; renderMap(); };
@@ -1834,12 +1875,13 @@ function wireZoom(){
 let dl=null; (async()=>{ try{ dl=await window.claude?.use?.("downloads"); }catch(e){ dl=null; } })();
 let imgScale=2, gifW=720; try{ imgScale=+localStorage.getItem("fnImgScale")||2; gifW=+localStorage.getItem("fnGifW")||720; }catch(e){}
 // the map picture at s× the normal size: the PC app builds it from the HD map squares, otherwise the normal map is scaled up
-async function hiResBase(s, load){
+async function hiResBase(s, load, crop){
   const W=Math.round(MAPW*s), H=Math.round(MAPH*s), c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
   g.imageSmoothingQuality="high"; g.drawImage(await load("img/map.jpg"),0,0,W,H);
   if(IS_APP&&s>1&&HD.max>3){
     const z=Math.min(HD.max,3+Math.ceil(Math.log2(s))), ts=256/2**(z-3), [ox,oy]=HD.off, jobs=[];
     for(let ty=Math.floor(oy/ts); ty*ts-oy<MAPH; ty++) for(let tx=Math.floor(ox/ts); tx*ts-ox<MAPW; tx++){ if(tx<0||ty<0) continue;
+      if(crop&&((tx+1)*ts-ox<crop[0]||tx*ts-ox>crop[2]||(ty+1)*ts-oy<crop[1]||ty*ts-oy>crop[3])) continue;
       jobs.push(()=>load(`/api/tile/${HD.ver}/${z}/${tx}/${ty}.webp`).then(im=>g.drawImage(im,(tx*ts-ox)*s,(ty*ts-oy)*s,ts*s+.5,ts*s+.5)).catch(()=>{})); }
     for(let i=0;i<jobs.length;i+=12) await Promise.all(jobs.slice(i,i+12).map(f=>f()));
   }
@@ -1992,6 +2034,181 @@ $("mmDemo").onclick=()=>{
 };
 setTimeout(renderMap,0); // after the rest of the page's helpers are defined
 
+// ---- shared: save a picture, little pop-up message ----
+async function deliverImage(blob,name,btn,label){
+  if(dl){ try{ await dl.save({filename:name, data:blob}); btn.textContent="Saved ✓"; setTimeout(()=>btn.textContent=label,1800); return; }
+    catch(err){ if(err&&err.code==="declined"){ btn.textContent=label; return; } } }
+  if(IS_APP){ appSave(blob,name); btn.textContent="Saved ✓"; setTimeout(()=>btn.textContent=label,1800); return; }
+  showImageBox(URL.createObjectURL(blob)); btn.textContent=label;
+}
+function toast(html){ let t=$("toast"); if(!t){ t=document.createElement("div"); t.id="toast"; t.onclick=()=>t.classList.remove("show"); document.body.appendChild(t); }
+  t.innerHTML=html; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),8000); }
+const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const mmss=t=>{ t=Math.max(0,Math.round(t)); return `${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`; };
+
+// ---- notes on matches ----
+let NOTES={}; try{ NOTES=JSON.parse(localStorage.getItem("fnNotes")||"{}"); }catch(e){}
+const noteOf=f=>(f&&NOTES[f])||"";
+function setNote(f,t){ if(!f) return; t=String(t||"").trim(); if(t) NOTES[f]=t; else delete NOTES[f]; try{ localStorage.setItem("fnNotes",JSON.stringify(NOTES)); }catch(e){} }
+
+// ---- match stats used by records, compare and the share card ----
+function matchFacts(m){
+  const typed=(m.chests||[]).some(x=>x.length>4), chests=typed?(m.chests||[]).filter(x=>(x[4]??0)===0).length:(m.chests||[]).length;
+  const l=m.path?landingOf(m):null, end=m.death?m.death[0]:(m.path&&m.path.length?m.path[m.path.length-1][0]:0);
+  let dist=0; if(m.path) for(let i=1;i<m.path.length;i++){ const a=m.path[i-1], b=m.path[i]; if(a[4]===0&&b[4]===0) dist+=Math.hypot(b[1]-a[1],b[2]-a[2])/100; }
+  const early=l?myChestPx(m).filter(c=>c[0]>=l[0]&&c[0]<=l[0]+300).length:0;
+  return {chests, typed, place:m.placement||null, elims:m.kills??null, tre:(m.treasures||[]).length, alive:l?end-l[0]:null, dist, early, when:new Date(m.start), mode:prettyMode(m.playlist)};
+}
+
+// ---- personal records ----
+function personalRecords(ms){
+  const R=[], best=(arr,f)=>arr.reduce((a,m)=>{ const v=f(m); return v!=null&&(a==null||v>a.v)?{v,m}:a; },null);
+  const add=(key,icon,label,b,show,file,when)=>{ if(b&&b.v>0) R.push({key,icon,label,v:b.v,show:show(b.v),file:file(b.m),when:when(b.m)}); };
+  const ccw=m=>m.t?new Date(m.t):null;
+  add("chests","📦","Most chests in a match",best(ms,m=>m.chests),v=>v,m=>m.file,ccw);
+  add("tre","🏆","Most treasures in a match",best(ms,m=>m.tre.length),v=>v,m=>m.file,ccw);
+  add("elims","✕","Most elims in a match",best(ms,m=>m.elims),v=>v,m=>m.file,ccw);
+  const wins=ms.filter(m=>m.place===1).length; if(wins) R.push({key:"wins",icon:"👑",label:"Victory Royales",v:wins,show:wins});
+  const days={}; ms.forEach(m=>{ if(!m.t) return; const d=new Date(m.t).toDateString(); days[d]=(days[d]||0)+m.chests; });
+  const bd=Object.entries(days).sort((a,b)=>b[1]-a[1])[0]; if(bd&&bd[1]>0) R.push({key:"day",icon:"📅",label:"Most chests in a day",v:bd[1],show:bd[1],when:new Date(bd[0])});
+  if(mm&&mm.matches&&!mm.demo){ const F=mm.matches.map(m=>({m,f:matchFacts(m)}));
+    const b2=(f)=>F.reduce((a,x)=>{ const v=f(x.f); return v!=null&&(a==null||v>a.v)?{v,m:x.m}:a; },null);
+    add("alive","⏱️","Longest time alive",b2(f=>f.alive),v=>mmss(v),m=>m.file,m=>new Date(m.start));
+    add("early","⚡","Most chests in 5 min after landing",b2(f=>f.early),v=>v,m=>m.file,m=>new Date(m.start));
+    add("dist","👟","Farthest on foot",b2(f=>f.dist),v=>`${fmt(Math.round(v))} m`,m=>m.file,m=>new Date(m.start)); }
+  return R;
+}
+function recordsHTML(ms){
+  const R=personalRecords(ms); if(!R.length) return "";
+  // new record since last time? (not the first time records are seen)
+  let seen=null; try{ seen=JSON.parse(localStorage.getItem("fnRecs")||"null"); }catch(e){}
+  if(seen){ const beat=R.filter(x=>seen[x.key]!=null&&x.v>seen[x.key]); if(beat.length) setTimeout(()=>toast(`🏅 <b>New personal record!</b><br>${beat.map(x=>`${x.icon} ${x.label}: <b>${x.show}</b>`).join("<br>")}`),400); }
+  try{ localStorage.setItem("fnRecs",JSON.stringify(Object.fromEntries(R.map(x=>[x.key,x.v])))); }catch(e){}
+  return `<div class="lbl" style="margin-top:14px">🏅 Personal records</div><div class="recs">${R.map(x=>`<div class="rec ${x.file?"go":""}" ${x.file?`data-file="${esc(x.file)}" title="Open this match on the Match Map"`:""}><div class="ri">${x.icon}</div><div><div class="rk">${x.label}</div><div class="rv">${x.show}</div>${x.when?`<div class="rw">${x.when.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</div>`:""}</div></div>`).join("")}</div>`;
+}
+
+// ---- treasure tracker tab ----
+function renderTracker(){
+  const out=$("trOut"); if(!out) return;
+  const norm=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const finds=[]; (cc?cc.matches:[]).forEach(m=>(m.tre||[]).forEach(n=>finds.push({n, nn:norm(n), t:m.t, file:m.file, used:false})));
+  const hits=v=>{ const a=norm(v.name), b=norm(v.short||""); return finds.filter(f=>{ const ok=f.nn&&(f.nn===a||f.nn.includes(a)||(a.includes(f.nn)&&f.nn.length>6)||(b&&b.length>5&&f.nn.includes(b))); if(ok) f.used=true; return ok; }); };
+  let own=0, found=0, total=0;
+  const cats=Object.keys(CAT).map(id=>{ const tiles=VARS[id].map((v,k)=>{ total++; const h=hits(v), o=ownedV(id,k); if(o) own++; if(h.length) found++;
+      const first=h.map(f=>f.t).filter(Boolean).sort()[0];
+      return `<div class="trt ${o?"own":""}"><div class="trp">${vpic(v)}</div><div class="trn">${esc(v.name)}</div>
+        <div class="trs">${h.length?`🎉 Found ×${h.length}${first?` · first ${new Date(first).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:""}`:`<span style="opacity:.6">Not found in your games yet</span>`}</div>
+        <button class="mmbtn ${o?"on":""}" data-tro="${id}:${k}">${o?"✓ Owned":"Mark owned"}</button></div>`; }).join("");
+    const co=VARS[id].filter((_,k)=>ownedV(id,k)).length;
+    return `<div class="lbl" style="margin-top:14px">${CAT[id]} <span style="text-transform:none;letter-spacing:0;font-weight:500">· ${co}/${VARS[id].length} owned</span></div><div class="trg">${tiles}</div>`; }).join("");
+  const pir=(cc?cc.matches:[]).filter(m=>m.pirate).length;
+  const other={}; finds.filter(f=>!f.used).forEach(f=>other[f.n]=(other[f.n]||0)+1);
+  out.innerHTML=`<div class="trtop"><div><div class="k">Owned</div><div class="v">${own}<small>/${total}</small></div></div><div><div class="k">Found in your games</div><div class="v">${found}<small>/${total}</small></div></div><div><div class="k">🏴‍☠️ Pirate tokens</div><div class="v">${pir}</div></div></div>
+    <div class="trbar"><i style="width:${(own/total*100).toFixed(1)}%"></i></div>
+    <div class="note">Every Golden Week treasure. "Found" comes from your replays; "Owned" is shared with the simulator's One of each, so owned items drop out of its pool. ${cc?"":"Found counts show up once the app has read your replays (or you import your chests)."}</div>
+    ${cats}
+    ${Object.keys(other).length?`<div class="lbl" style="margin-top:14px">Other treasures you found</div><div class="cctre">${Object.entries(other).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<span class="pz" style="--c:#ffd84a">${esc(n)} ×${c}</span>`).join("")}</div>`:""}`;
+  out.querySelectorAll("[data-tro]").forEach(b=>b.onclick=()=>{ const [id,k]=b.dataset.tro.split(":"), key=id+k;
+    if(!uniqOn()){ $("uniq").checked=true; try{localStorage.setItem("fnChestUniq","1")}catch(_){} }
+    if(state.ov[key]) delete state.ov[key]; else state.ov[key]=1; save(); renderOdds(); if(typeof calcNote==="function") calcNote(); renderTracker(); });
+}
+
+// ---- keyboard shortcuts (Match Map) ----
+const KEYDEF=[["play","Play / pause"," "],["back","Back 5 s (Shift: 30 s)","ArrowLeft"],["fwd","Forward 5 s (Shift: 30 s)","ArrowRight"],["prev","Previous match","["],["next","Next match","]"],
+  ["zin","Zoom in","="],["zout","Zoom out","-"],["fit","Fit","0"],["fs","Full screen","f"],["simple","Simple","s"],["storm","Storm","t"],["names","Names","n"],["chests","Chests","c"],["fav","Favorite","*"],["cmp","Compare","x"],["save","Save image","i"],["share","Share card","p"]];
+let KEYS={}; try{ KEYS=JSON.parse(localStorage.getItem("fnKeys")||"{}"); }catch(e){}
+let keysOn=true; try{ keysOn=localStorage.getItem("fnKeysOn")!=="0"; }catch(e){}
+const keyOf=a=>KEYS[a]??(KEYDEF.find(k=>k[0]===a)||[])[2]??"";
+const keyName=k=>!k?"—":({" ":"Space",ArrowLeft:"←",ArrowRight:"→",ArrowUp:"↑",ArrowDown:"↓"})[k]||(k.length===1?k.toUpperCase():k);
+let keyCapture=null;
+function pickMatch(d){ const ids=mm.matches.map((x,i)=>i).filter(i=>!mmFavOnly||isFav(mm.matches[i].file)||i===mmSel); let j=ids.indexOf(mmSel); if(j<0) j=0;
+  j=Math.max(0,Math.min(ids.length-1,j+d)); if(ids[j]===mmSel) return; tipSel=null; tipRoute=false; mmSel=ids[j]; mmT=1e9; stopPlay(); $("mmOut").innerHTML=""; renderMap(); }
+document.addEventListener("keydown",e=>{
+  if(keyCapture){ e.preventDefault(); if(e.key!=="Escape"&&!["Shift","Control","Alt","Meta"].includes(e.key)){
+      for(const [a] of KEYDEF) if(a!==keyCapture&&keyOf(a).toLowerCase()===e.key.toLowerCase()) KEYS[a]="";
+      KEYS[keyCapture]=e.key; try{localStorage.setItem("fnKeys",JSON.stringify(KEYS))}catch(_){} }
+    if(["Shift","Control","Alt","Meta"].includes(e.key)) return; keyCapture=null; renderSettings(); return; }
+  if(!keysOn||document.body.dataset.tab!=="match-map"||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(e.target&&e.target.closest&&e.target.closest("input,textarea,select,[contenteditable]")) return;
+  const k=e.key.toLowerCase(), a=KEYDEF.map(d=>d[0]).find(a=>{ const v=keyOf(a); return v&&v.toLowerCase()===k; }); if(!a) return;
+  const m=mmMatch(); if(!m||!m.path) return; e.preventDefault();
+  const click=id=>{ const b=$(id); if(b) b.click(); }, t0=m.path[0][0], end=m.path[m.path.length-1][0];
+  const step=d=>{ stopPlay(); mmT=Math.max(t0,Math.min(end,mmT)+d); if(mmT>=end) mmT=1e9; renderMap(); if(mmFollow&&mmZoom>1.2) followMe(); };
+  ({play:()=>click("mmPlay"), back:()=>step(e.shiftKey?-30:-5), fwd:()=>step(e.shiftKey?30:5), prev:()=>pickMatch(-1), next:()=>pickMatch(1),
+    zin:()=>setZoom(mmZoom*1.5), zout:()=>setZoom(mmZoom/1.5), fit:()=>setZoom(1), fs:()=>setFs(!mmFs), simple:()=>click("mmSimple"), storm:()=>click("mmStorm"),
+    names:()=>click("mmPlaces"), chests:()=>click("mmChests"), fav:()=>click("mmFav"), cmp:()=>click("mmCmp"), save:()=>click("mmSave"), share:()=>click("mmShare")})[a]();
+});
+
+// ---- compare two matches ----
+let cmpFile=null;
+const cmpMatch=()=>cmpFile&&mm&&mm.matches?mm.matches.find(x=>x.file===cmpFile)||null:null;
+function cmpSvg(m, tc, lw, IS){
+  const c=cmpMatch(); if(!c||!c.path||c===m) return "";
+  const t0=m.path[0][0], mEnd=m.path[m.path.length-1][0], tB=tc>=mEnd?Infinity:c.path[0][0]+(tc-t0);
+  const pts=c.path.filter(p=>p[0]<=tB).map(p=>toPx(p[1],p[2])); if(pts.length<2) return "";
+  const pl=pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+  let out=`<polyline points="${pl}" fill="none" stroke="#000" stroke-width="${(lw*1.9).toFixed(2)}" stroke-linejoin="round" stroke-linecap="round" opacity=".45"/><polyline points="${pl}" fill="none" stroke="#ff5ad1" stroke-width="${lw.toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const typed=(c.chests||[]).some(x=>x.length>4);
+  (c.chests||[]).filter(x=>x[0]<=tB&&(!typed||(x[4]??0)===0)).forEach(x=>{ const [X,Y]=toPx(x[1],x[2]); out+=`<rect x="${(X-IS*.42).toFixed(1)}" y="${(Y-IS*.42).toFixed(1)}" width="${(IS*.84).toFixed(1)}" height="${(IS*.84).toFixed(1)}" rx="${(IS*.15).toFixed(1)}" fill="#ff5ad1" stroke="#000" stroke-width="${(IS*.12).toFixed(2)}"/>`; });
+  const e=pts[pts.length-1]; out+=`<circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="${(IS*.6).toFixed(1)}" fill="#ff5ad1" stroke="#fff" stroke-width="${(IS*.18).toFixed(2)}"/>`;
+  return out;
+}
+function cmpHTML(m){
+  const c=cmpMatch(); if(!c) return "";
+  const A=matchFacts(m), B=matchFacts(c), W=(a,b,lower)=>a==null||b==null||a===b?["",""]:((lower?a<b:a>b)?["win",""]:["","win"]);
+  const row=(label,a,b,fa,lower)=>{ const w=W(a,b,lower); return `<tr><td>${label}</td><td class="${w[0]}">${a==null?"–":fa(a)}</td><td class="${w[1]}">${b==null?"–":fa(b)}</td></tr>`; };
+  const d=x=>x.when.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" "+x.when.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+  return `<div class="cmpbox"><div class="cmphd"><span>⚖️ Comparing with</span><select class="mmsel" id="mmCmpPick">${mm.matches.map(x=>x===m?"":`<option value="${esc(x.file)}" ${x===c?"selected":""}>${isFav(x.file)?"★ ":""}${when(new Date(x.start).getTime())} · ${prettyMode(x.playlist)}${x.placement?` · #${x.placement}`:""}</option>`).join("")}</select></div>
+    <table class="cmpt"><tr><th></th><th><i style="background:#ffd84a"></i>This match</th><th><i style="background:#ff5ad1"></i>Compared</th></tr>
+    <tr><td>When</td><td>${d(A)}</td><td>${d(B)}</td></tr>
+    ${row(A.typed?"Chests":"Containers",A.chests,B.chests,v=>v)}${row("Chests in 5 min after landing",A.early,B.early,v=>v)}${row("Placement",A.place,B.place,v=>"#"+v,true)}${row("Elims",A.elims,B.elims,v=>v)}${row("Treasures",A.tre,B.tre,v=>v)}${row("Time alive",A.alive,B.alive,mmss)}${row("Distance on foot",A.dist,B.dist,v=>fmt(Math.round(v))+" m")}</table>
+    <div class="note" style="margin:4px 0 0">The pink route plays along at the same time since the bus.</div></div>`;
+}
+
+// ---- share card: a tall picture for Discord or a phone story ----
+async function saveShareCard(){
+  const m=mmMatch(); if(!m||!m.path) return; const btn=$("mmShare"), label=btn.textContent; btn.textContent="Making card…";
+  try{
+    const load=src=>new Promise((res,rej)=>{ const i=new Image(); i.crossOrigin="anonymous"; i.onload=()=>res(i); i.onerror=rej; i.src=src; });
+    const W=1080, H=1920, c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
+    const font=(getComputedStyle(document.body).getPropertyValue("--fnf")||"Anton, Impact, sans-serif").trim();
+    const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#0b1640"); bg.addColorStop(1,"#1d2f8a"); g.fillStyle=bg; g.fillRect(0,0,W,H);
+    const F=matchFacts(m);
+    g.textAlign="center"; g.textBaseline="alphabetic";
+    g.fillStyle="#ffd84a"; g.font=`78px ${font}`; g.fillText("TREASURE HUNTERS",W/2,118);
+    g.fillStyle="#cfd8ff"; g.font=`600 34px Inter, Arial, sans-serif`; g.fillText(`${F.mode} · ${F.when.toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})}`,W/2,178);
+    // map, cropped to the route
+    const pts=m.path.map(p=>toPx(p[1],p[2])); let x0=Math.min(...pts.map(p=>p[0])), x1=Math.max(...pts.map(p=>p[0])), y0=Math.min(...pts.map(p=>p[1])), y1=Math.max(...pts.map(p=>p[1]));
+    let size=Math.max(300, x1-x0+140, y1-y0+140); size=Math.min(size, MAPW, MAPH);
+    let cx=Math.min(Math.max((x0+x1)/2,size/2),MAPW-size/2), cy=Math.min(Math.max((y0+y1)/2,size/2),MAPH-size/2), sx=cx-size/2, sy=cy-size/2;
+    const box=960, bs=Math.min(3,Math.max(1,Math.ceil(box/size))), mx=(W-box)/2, my=220;
+    const base=await hiResBase(bs, load, [sx,sy,sx+size,sy+size]);
+    const svg=renderMap({k:size/620});
+    const over=await load(URL.createObjectURL(new Blob([svg.replace("<svg ",`<svg width="${MAPW*bs}" height="${MAPH*bs}" `)],{type:"image/svg+xml"})));
+    const names=mmPlaces?await load(URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAPW} ${MAPH}" width="${MAPW*bs}" height="${MAPH*bs}">${placesInner(size/box*1.15,1)}</svg>`],{type:"image/svg+xml"}))):null;
+    g.save(); g.beginPath(); g.roundRect(mx,my,box,box,34); g.clip();
+    g.drawImage(base,sx*bs,sy*bs,size*bs,size*bs,mx,my,box,box); if(names) g.drawImage(names,sx*bs,sy*bs,size*bs,size*bs,mx,my,box,box); g.drawImage(over,sx*bs,sy*bs,size*bs,size*bs,mx,my,box,box);
+    g.restore(); g.strokeStyle="rgba(255,255,255,.25)"; g.lineWidth=3; g.beginPath(); g.roundRect(mx,my,box,box,34); g.stroke();
+    // stats
+    const tiles=[[F.typed?"CHESTS":"CONTAINERS",F.chests],["PLACE",F.place?`#${F.place}`:"–"],["ELIMS",F.elims??"–"],["TREASURES",F.tre],["TIME ALIVE",F.alive!=null?mmss(F.alive):"–"],["ON FOOT",`${fmt(Math.round(F.dist))} m`]];
+    const tw=(box-2*20)/3, th=170, ty=my+box+40;
+    tiles.forEach(([k,v],i)=>{ const x=mx+(i%3)*(tw+20), y=ty+Math.floor(i/3)*(th+20);
+      g.fillStyle="rgba(8,14,48,.75)"; g.beginPath(); g.roundRect(x,y,tw,th,24); g.fill(); g.strokeStyle="rgba(255,255,255,.12)"; g.lineWidth=2; g.stroke();
+      g.fillStyle="#9fb0ff"; g.font=`700 28px Inter, Arial, sans-serif`; g.fillText(k,x+tw/2,y+50);
+      g.fillStyle=i===0?"#ffd84a":"#fff"; g.font=`82px ${font}`; g.fillText(String(v),x+tw/2,y+138); });
+    // player + outfit
+    const py=ty+2*(th+20)+30; let ox=W/2;
+    const oid=m.loadout&&m.loadout.outfit&&m.loadout.outfit.id;
+    if(IS_APP&&oid){ try{ const im=await load(`/api/cos/${encodeURIComponent(oid)}`); g.save(); g.beginPath(); g.arc(mx+70,py+60,64,0,Math.PI*2); g.clip(); g.fillStyle="#2a3f9e"; g.fillRect(mx,py-10,140,140); g.drawImage(im,mx+6,py-4,128,128); g.restore(); ox=mx+160; g.textAlign="left"; }catch(e){} }
+    g.fillStyle="#fff"; g.font=`58px ${font}`; g.fillText(String(m.player||"Me").toUpperCase(),ox,py+62);
+    const sq=(m.squad||[]).map(p=>p.player).filter(Boolean); g.fillStyle="#cfd8ff"; g.font=`500 30px Inter, Arial, sans-serif`;
+    g.fillText(sq.length?`with ${sq.join(", ")}`:(m.loadout&&m.loadout.outfit&&m.loadout.outfit.name)||"",ox,py+108);
+    g.textAlign="center"; g.fillStyle="rgba(207,216,255,.55)"; g.font=`500 26px Inter, Arial, sans-serif`; g.fillText("Treasure Hunters Companion",W/2,H-40);
+    const blob=await new Promise(res=>c.toBlob(res,"image/png"));
+    await deliverImage(blob,`fortnite-card-${new Date(m.start).toISOString().slice(0,16).replace(/[:T]/g,"-")}.png`,btn,label);
+  }catch(e){ console.error(e); btn.textContent="Couldn't make card"; setTimeout(()=>btn.textContent=label,2200); }
+}
+
 // ---- Settings tab ----
 function renderSettings(){
   const on=(id,v,txt)=>`<button class="mmbtn ${v?"on":""}" id="${id}">${txt}</button>`;
@@ -2009,6 +2226,12 @@ function renderSettings(){
       <div class="lbl">Match Map</div>
       <div class="setrow"><span>Map display<span class="sd">"Map on the right" keeps the map on screen while you scroll through the squad, timeline and route tips on the left (wide screens only).</span></span>
         <span class="ccrange">${on("setLayStack",!mmSide,"Map below")}${on("setLaySide",mmSide,"Map on the right")}</span></div>
+    </div>
+    <div class="setsec">
+      <div class="lbl">Keyboard shortcuts (Match Map)</div>
+      <div class="setrow"><span>Shortcuts<span class="sd">Click a key to change it, then press the new key (Esc cancels). They don't fire while you're typing in a box.</span></span>
+        <span class="ccrange">${on("setKeysOn",keysOn,"On")}${on("setKeysOff",!keysOn,"Off")}<button class="mmbtn" id="setKeysReset">Reset keys</button></span></div>
+      <div class="keygrid">${KEYDEF.map(([a,label])=>`<div class="keyrow"><span>${label}</span><button class="mmbtn keyb ${keyCapture===a?"on":""}" data-key="${a}">${keyCapture===a?"Press a key…":keyName(keyOf(a))}</button></div>`).join("")}</div>
     </div>
     <div class="setsec">
       <div class="lbl">Saving the map</div>
@@ -2029,6 +2252,9 @@ function renderSettings(){
   const b=(id,f)=>{ if($(id)) $(id).onclick=()=>{ f(); renderSettings(); }; };
   const setAvg=v=>{ avgLast10=v; try{ localStorage.setItem("fnAvgLast10",v?"1":"0"); }catch(e){} if(cc) renderCC(); };
   b("setAvgAll",()=>setAvg(false)); b("setAvg10",()=>setAvg(true));
+  b("setKeysOn",()=>{ keysOn=true; try{localStorage.setItem("fnKeysOn","1")}catch(e){} }); b("setKeysOff",()=>{ keysOn=false; try{localStorage.setItem("fnKeysOn","0")}catch(e){} });
+  b("setKeysReset",()=>{ KEYS={}; keyCapture=null; try{localStorage.removeItem("fnKeys")}catch(e){} });
+  document.querySelectorAll("#setOut .keyb").forEach(el=>el.onclick=()=>{ keyCapture=keyCapture===el.dataset.key?null:el.dataset.key; renderSettings(); });
   const setLay=v=>{ mmSide=v; try{ localStorage.setItem("fnMapLayout",v?"side":"stack"); }catch(e){} if($("mmOut")) $("mmOut").innerHTML=""; if(mm&&mm.matches&&mm.matches.length) renderMap(); };
   b("setLayStack",()=>setLay(false)); b("setLaySide",()=>setLay(true));
   [1,2,3].forEach(v=>b("setImg"+v,()=>{ imgScale=v; try{ localStorage.setItem("fnImgScale",v); }catch(e){} }));
@@ -2051,7 +2277,7 @@ setTimeout(()=>{
   const kids=[...wrap.children];
   const fb=document.querySelector(".fontbar");
   function show(tab, push){
-    if(!["simulator","match-map","real-chests","settings"].includes(tab)) tab="real-chests";
+    if(!["simulator","match-map","real-chests","tracker","settings"].includes(tab)) tab="real-chests";
     kids.forEach(el=>{ const sec=secOf(el); el.classList.toggle("tabhide", sec!=="all" && sec!==tab); });
     $("ph").classList.toggle("tabhide", tab!=="simulator");
     simTabOn=tab==="simulator"; setHum(humWanted); if(!simTabOn) try{ sfx.pause(); }catch(e){}
@@ -2060,6 +2286,7 @@ setTimeout(()=>{
     try{ localStorage.setItem("fnTab",tab); }catch(e){}
     if(push && location.hash!=="#"+tab){ try{ history.replaceState(null,"","#"+tab); }catch(e){ location.hash=tab; } }
     if(tab==="settings") renderSettings();
+    if(tab==="tracker") renderTracker();
     if(tab==="match-map"){ $("mmOut").innerHTML=""; renderMap(); } // map needs its real width to size lines and pins
     else stopPlay();
     window.scrollTo({top:0});
@@ -2210,21 +2437,30 @@ function spotClusters(){ if(SPOT_CL) return SPOT_CL; const pts=[...(SPOTS.c||[])
   return SPOT_CL; }
 // stretches of 90 s+ after landing without opening a chest, and the best chest spots just off that stretch
 function drySpells(){ const out=[]; mm.matches.forEach((m,mi)=>out.push(...dryFor(m,mi))); return out.sort((x,y)=>y.dur-x.dur); }
+// Every gap between chests (35 s+, any length): the chest spots just off your route you didn't loot,
+// chained in the order you'd pass them, then back onto your route. Keeps the detour short.
 function dryFor(m,mi){
-  const out=[];
-  [m].forEach(m=>{ const p=m.path; if(!p||p.length<5) return; const l=landingOf(m); if(!l) return;
-    const end=m.death?m.death[0]:p[p.length-1][0], ch=myChestPx(m).map(c=>c[0]).filter(t=>t>=l[0]).sort((a,b)=>a-b);
-    const marks=[l[0],...ch,end], opened=myChestPx(m);
-    for(let i=0;i<marks.length-1;i++){ const a=marks[i], b=marks[i+1]; if(b-a<90) continue;
-      const seg=p.filter(q=>q[0]>=a&&q[0]<=b&&q[4]!==1&&q[4]!==2).map(q=>[q[0],...toPx(q[1],q[2]),q[4]]); if(seg.length<3) continue;
-      if(seg.filter(q=>q[3]===3).length>seg.length*.6) continue;   // mostly driving: skip
-      let best=null;
-      spotClusters().forEach(c=>{ if(c.n<2) return; let d=1e9, at=null; seg.forEach(q=>{ const e=Math.hypot(q[1]-c.x,q[2]-c.y); if(e<d){ d=e; at=q; } });
-        if(d<14||d>110) return;                                        // walked right past it, or too far
-        if(opened.some(o=>Math.hypot(o[1]-c.x,o[2]-c.y)<20)) return;     // you looted there this match
-        const sc=c.n/(1+d/40); if(!best||sc>best.sc) best={sc,c,d,at}; });
-      const mid=seg[Math.floor(seg.length/2)];
-      out.push({mi, file:m.file, start:m.start, a, b, dur:b-a, seg, place:placeOf(mid[1],mid[2]), first:i===0, best}); } });
+  const out=[], p=m.path; if(!p||p.length<5) return out; const l=landingOf(m); if(!l) return out;
+  const end=m.death?m.death[0]:p[p.length-1][0], opened=myChestPx(m), ch=opened.map(c=>c[0]).filter(t=>t>=l[0]).sort((a,b)=>a-b);
+  const marks=[l[0],...ch,end], cl=spotClusters();
+  for(let i=0;i<marks.length-1;i++){ const a=marks[i], b=marks[i+1]; if(b-a<35) continue;
+    const seg=p.filter(q=>q[0]>=a&&q[0]<=b&&q[4]!==1&&q[4]!==2&&q[4]!==6).map(q=>[q[0],...toPx(q[1],q[2]),q[4]]); if(seg.length<3) continue;
+    if(seg.filter(q=>q[3]===3).length>seg.length*.6) continue;   // mostly driving
+    const cum=[0]; for(let k=1;k<seg.length;k++) cum.push(cum[k-1]+Math.hypot(seg[k][1]-seg[k-1][1],seg[k][2]-seg[k-1][2]));
+    // chest spots near this stretch that you didn't walk through or loot
+    const cand=[]; cl.forEach(c=>{ let d=1e9, at=0; seg.forEach((q,k)=>{ const e=Math.hypot(q[1]-c.x,q[2]-c.y); if(e<d){ d=e; at=k; } });
+      if(d<12||d>100) return; if(opened.some(o=>Math.hypot(o[1]-c.x,o[2]-c.y)<20)) return; cand.push({c,d,at}); });
+    cand.sort((x,y)=>x.at-y.at||x.d-y.d);
+    // split into chains of spots that are close together along the way; keep the best one
+    let best=null; const chains=[]; let cur=[];
+    cand.forEach(x=>{ const prev=cur[cur.length-1]; if(prev&&(Math.hypot(x.c.x-prev.c.x,x.c.y-prev.c.y)>120||cum[x.at]-cum[prev.at]>160)){ chains.push(cur); cur=[]; } cur.push(x); }); if(cur.length) chains.push(cur);
+    chains.forEach(chain=>{ chain=chain.slice(0,6); const e0=seg[chain[0].at], e1=seg[chain[chain.length-1].at];
+      let len=0, x=e0[1], y=e0[2]; chain.forEach(z=>{ len+=Math.hypot(z.c.x-x,z.c.y-y); x=z.c.x; y=z.c.y; }); len+=Math.hypot(e1[1]-x,e1[2]-y);
+      const extra=Math.max(0,len-(cum[chain[chain.length-1].at]-cum[chain[0].at])), spots=chain.reduce((s,z)=>s+z.c.n,0), sc=spots/(extra+40);
+      if(spots>=2&&(!best||sc>best.sc)) best={sc, stops:chain.map(z=>z.c), entry:[e0[1],e0[2]], exit:[e1[1],e1[2]], spots, extra}; });
+    if(!best&&b-a<90) continue;
+    const mid=seg[Math.floor(seg.length/2)];
+    out.push({mi, file:m.file, start:m.start, a, b, dur:b-a, seg, place:placeOf(mid[1],mid[2]), first:i===0, best}); }
   return out;
 }
 // ---- route tips for the match on the Match Map ----
@@ -2236,15 +2472,17 @@ function tipsHTML(m){
     const until=l[0]+Math.max(240, R.len*PX_M/5.5+R.stops.length*25), mine=myChestPx(m).filter(c=>c[0]>=l[0]&&c[0]<=until).length;
     route=`<div class="tip ${tipRoute?"on":""}" id="tipRoute"><b>🟡 Suggested route from where you landed (${hdEsc(placeOf(lx,ly))})</b><small>${R.stops.length} stops · about ${spots} chest spots over ${mt} m (~${Math.max(1,Math.round(mt/5.5/60))} min on foot plus looting). You opened ${mine} chest${mine===1?"":"s"} in your first ${Math.round((until-l[0])/60)} min.</small></div>`; }
   return `<div class="lbl" style="margin-top:14px">🧭 Route tips <span style="text-transform:none;letter-spacing:0;font-weight:500">· for this match · tap one to show it on the map</span></div>
-    <div class="tips">${route}${ds.length?ds.map((d,i)=>`<div class="tip ${tipSel===i?"on":""}" data-tip="${i}"><b>${mmss(d.a-t0)}–${mmss(d.b-t0)} · ${mmss(d.dur)} without a chest ${/^Wilds near /.test(d.place)?"in the wilds near "+hdEsc(d.place.slice(11)):"near "+hdEsc(d.place)}</b><small>${d.best?`💡 ${d.best.c.n} chest spots about ${Math.round(d.best.d*PX_M)} m off your route (green)`:"No good chest spots just off this stretch."}</small></div>`).join("")
-      :`<div class="note" style="margin:4px 0">No dry stretches: you opened a chest at least every 90 seconds. 👍</div>`}</div>`;
+    <div class="tips">${route}${ds.length?ds.map((d,i)=>`<div class="tip ${tipSel===i?"on":""}" data-tip="${i}"><b>${mmss(d.a-t0)}–${mmss(d.b-t0)} · ${mmss(d.dur)} ${d.dur>=90?"without a chest":"between chests"} ${/^Wilds near /.test(d.place)?"in the wilds near "+hdEsc(d.place.slice(11)):"near "+hdEsc(d.place)}</b><small>${d.best?`💡 Detour: ${d.best.stops.length} stop${d.best.stops.length>1?"s":""}, about <b>${d.best.spots} chest spots</b> for +${Math.round(d.best.extra*PX_M)} m, then back to your route (green)`:"No good chest spots just off this stretch."}</small></div>`).join("")
+      :`<div class="note" style="margin:4px 0">No detours found: you got the chests along your route. 👍</div>`}</div>`;
 }
 function tipsSvg(m,k){
   if(tipSel==null&&!tipRoute) return "";
   let out="";
   if(tipSel!=null){ const d=dryFor(m,mmSel)[tipSel]; if(d){
     out+=`<polyline points="${d.seg.map(q=>q[1].toFixed(1)+","+q[2].toFixed(1)).join(" ")}" fill="none" stroke="#ff2b2b" stroke-width="${4.5*k}" stroke-dasharray="${8*k} ${5*k}" stroke-linecap="round" opacity=".95"/>`;
-    if(d.best){ const b=d.best; out+=`<line x1="${b.at[1].toFixed(1)}" y1="${b.at[2].toFixed(1)}" x2="${b.c.x.toFixed(1)}" y2="${b.c.y.toFixed(1)}" stroke="#5fff8a" stroke-width="${3.5*k}" stroke-dasharray="${5*k} ${4*k}"/><circle cx="${b.c.x.toFixed(1)}" cy="${b.c.y.toFixed(1)}" r="${12*k}" fill="#1f9d4a" stroke="#fff" stroke-width="${2*k}"/><text x="${b.c.x.toFixed(1)}" y="${(b.c.y+.5*k).toFixed(1)}" font-size="${12*k}" font-weight="900" fill="#fff" text-anchor="middle" dominant-baseline="middle" font-family="Inter,Arial,sans-serif">${b.c.n}</text>`; } } }
+    if(d.best){ const b=d.best, pts=[b.entry,...b.stops.map(c=>[c.x,c.y]),b.exit], pl=pts.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ");
+      out+=`<polyline points="${pl}" fill="none" stroke="#000" stroke-width="${6*k}" stroke-linejoin="round" opacity=".45"/><polyline points="${pl}" fill="none" stroke="#5fff8a" stroke-width="${3.5*k}" stroke-dasharray="${6*k} ${4*k}" stroke-linejoin="round"/>`
+        +b.stops.map((c,i)=>`<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${11*k}" fill="#1f9d4a" stroke="#fff" stroke-width="${2*k}"/><text x="${c.x.toFixed(1)}" y="${(c.y+.5*k).toFixed(1)}" font-size="${11*k}" font-weight="900" fill="#fff" text-anchor="middle" dominant-baseline="middle" font-family="Inter,Arial,sans-serif">${c.n}</text>`).join(""); } } }
   if(tipRoute){ const l=landingOf(m); if(l){ const [lx,ly]=toPx(l[1],l[2]), R=suggestRoute(lx,ly), pts=[[lx,ly],...R.stops.map(c=>[c.x,c.y])], pl=pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
     out+=`<polyline points="${pl}" fill="none" stroke="#000" stroke-width="${7*k}" stroke-linejoin="round" opacity=".45"/><polyline points="${pl}" fill="none" stroke="#ffd84a" stroke-width="${4*k}" stroke-linejoin="round" stroke-dasharray="${10*k} ${4*k}"/>`
       +R.stops.map((c,i)=>`<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${11*k}" fill="#ffd84a" stroke="#000" stroke-width="${2*k}"/><text x="${c.x.toFixed(1)}" y="${(c.y+.5*k).toFixed(1)}" font-size="${12*k}" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle" font-family="Inter,Arial,sans-serif">${i+1}</text>`).join(""); } }
@@ -2260,37 +2498,6 @@ function suggestRoute(sx,sy){
     cl.forEach((c,i)=>{ if(!seen.has(i)&&Math.hypot(c.x-best.c.x,c.y-best.c.y)<30){ seen.add(i); best.c={...best.c,n:best.c.n+c.n}; } });
     stops.push(best.c); len+=best.d; x=best.c.x; y=best.c.y; }
   return {stops, len};
-}
-function tipsView(){
-  const ds=drySpells(), land=landingsStats();
-  const sel=drySel!=null&&ds[drySel]?ds[drySel]:null, mmss=t=>{ t=Math.round(t); return `${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`; };
-  // start of the suggested route: picked place, else where you land most
-  const usual=land[0], opts=[...(usual?[[`Your usual drop (${usual.p})`,usual.x,usual.y,"usual"]]:[]),...POIS.map(([n,x,y])=>[n,x,y,n])];
-  const st=opts.find(o=>o[3]===routeStart)||opts[0];
-  const R=st?suggestRoute(st[1],st[2]):{stops:[],len:0}, spots=R.stops.reduce((a,c)=>a+c.n,0), metres=R.len*PX_M;
-  // zoom the little map in on what's shown
-  const bb=[]; if(sel){ sel.seg.forEach(q=>bb.push([q[1],q[2]])); if(sel.best) bb.push([sel.best.c.x,sel.best.c.y]); }
-  else if(R.stops.length){ bb.push([st[1],st[2]]); R.stops.forEach(c=>bb.push([c.x,c.y])); }
-  let vb=null, u=2.4; const PAD=70;
-  if(bb.length){ let x0=Math.min(...bb.map(p=>p[0]))-PAD, x1=Math.max(...bb.map(p=>p[0]))+PAD, y0=Math.min(...bb.map(p=>p[1]))-PAD, y1=Math.max(...bb.map(p=>p[1]))+PAD;
-    let w=Math.max(280,x1-x0), h=Math.max(280*MAPH/MAPW,y1-y0); if(w/h>MAPW/MAPH) h=w*MAPH/MAPW; else w=h*MAPW/MAPH;
-    const cx=(x0+x1)/2, cy=(y0+y1)/2; vb=[Math.min(Math.max(0,cx-w/2),Math.max(0,MAPW-w)), Math.min(Math.max(0,cy-h/2),Math.max(0,MAPH-h)), w, h]; u=w/460; }
-  const k=u; // sizes below are screen pixels
-  let svg=placesInner(u,1);
-  ds.forEach((d,i)=>{ if(sel!==d) return; svg+=`<polyline points="${d.seg.map(q=>q[1].toFixed(1)+","+q[2].toFixed(1)).join(" ")}" fill="none" stroke="#ff4d4d" stroke-width="${3.5*k}" stroke-dasharray="${7*k} ${5*k}" stroke-linecap="round" opacity="${sel?1:.55}"/>`;
-    if(d.best&&(sel||i<6)){ const b=d.best; svg+=`<line x1="${b.at[1].toFixed(1)}" y1="${b.at[2].toFixed(1)}" x2="${b.c.x.toFixed(1)}" y2="${b.c.y.toFixed(1)}" stroke="#5fff8a" stroke-width="${3*k}" stroke-dasharray="${4*k} ${4*k}"/><circle cx="${b.c.x.toFixed(1)}" cy="${b.c.y.toFixed(1)}" r="${11*k}" fill="#1f9d4a" stroke="#fff" stroke-width="${2*k}"/><text x="${b.c.x.toFixed(1)}" y="${(b.c.y+.5).toFixed(1)}" font-size="${12*k}" font-weight="900" fill="#fff" text-anchor="middle" dominant-baseline="middle" font-family="Inter,Arial,sans-serif">${b.c.n}</text>`; } });
-  if(!sel&&R.stops.length){ const pts=[[st[1],st[2]],...R.stops.map(c=>[c.x,c.y])];
-    svg+=`<polyline points="${pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}" fill="none" stroke="#000" stroke-width="${7*k}" stroke-linejoin="round" opacity=".5"/><polyline points="${pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}" fill="none" stroke="#ffd84a" stroke-width="${4*k}" stroke-linejoin="round"/>`
-      +`<circle cx="${st[1].toFixed(1)}" cy="${st[2].toFixed(1)}" r="${9*k}" fill="#2fb6ff" stroke="#fff" stroke-width="${2*k}"/>`
-      +R.stops.map((c,i)=>`<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${11*k}" fill="#ffd84a" stroke="#000" stroke-width="${2*k}"/><text x="${c.x.toFixed(1)}" y="${(c.y+.5).toFixed(1)}" font-size="${12*k}" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle" font-family="Inter,Arial,sans-serif">${i+1}</text>`).join(""); }
-  const rows=ds.slice(0,12).map((d,i)=>{ const dt=new Date(d.start), b=d.best;
-    return `<div class="hdrow dry ${drySel===i?"on":""}" data-dry="${i}"><span>${hdEsc(d.place)}<small class="hdsub">${dt.toLocaleDateString(undefined,{month:"short",day:"numeric"})} · ${d.first?"after landing":"between chests"}${b?` · 💡 ${b.c.n} chest spots ${Math.round(b.d*PX_M)} m away`:""}</small></span><span>${mmss(d.dur)}</span><span class="dopen" data-dry="${i}" title="Open on the Match Map">▶</span></div>`; });
-  return {sub:"spots where you went a while without a chest, and a chest-heavy route to try",
-    top:`<div class="note" style="margin:6px 0 4px">${sel?`<b>Dry stretch in ${hdEsc(sel.place)}</b>: ${mmss(sel.dur)} without a chest (red).${sel.best?` 💡 <b>${sel.best.c.n} chest spots</b> about <b>${Math.round(sel.best.d*PX_M)} m</b> off your route (green). `:" No good chest spots just off this route. "}<a href="#" id="drySelClr">Show the suggested route</a>`
-      :`🟡 <b>Suggested route</b> from <select id="routeFrom" class="hdsel">${opts.map(o=>`<option value="${hdEsc(o[3])}" ${o===st?"selected":""}>${hdEsc(o[0])}</option>`).join("")}</select>: ${R.stops.length} stops, about <b>${spots} chest spots</b> over <b>${Math.round(metres)} m</b> (~${Math.max(1,Math.round(metres/5.5/60))} min on foot, plus looting).`}</div>`,
-    svg, vb,
-    side:ds.length?`<div class="hdtab"><div class="hdrow hdh dry"><span>Longest dry stretches · tap to see</span><span>No chest for</span><span></span></div>${rows.join("")}</div>`:`<div class="note">No dry stretches yet — you've been opening a chest at least every 90 seconds. 👍</div>`,
-    note:"Dry stretch = 90 s or more after landing (or between chests) without opening one, skipping time in the air or driving. Suggestions use fortnite.gg's chest spots; not every spot has a chest every match, and others may get there first."};
 }
 function landingsStats(){ const by=new Map();
   mm.matches.forEach(m=>{ if(!m.path||m.path.length<5) return; const l=landingOf(m); if(!l) return; const [x,y]=toPx(l[1],l[2]), p=placeOf(x,y); if(!by.has(p)) by.set(p,[]); by.get(p).push([x,y]); });
@@ -2335,6 +2542,7 @@ function ccDaysHTML(ms){
     <div class="note" style="margin-top:6px">Today <b>${fmt(days[days.length-1].n)}</b> · last ${ccDays} days <b>${fmt(sum)}</b>${played.length?` · <b>${(sum/played.length).toFixed(1)}</b> a day on days you played`:""} · best day ever <b>${bestTxt}</b></div>`;
 }
 function renderCC(){
+  if(document.body.dataset.tab==="tracker") setTimeout(renderTracker,0);
   if(!cc){ $("ccOut").innerHTML=""; return; }
   const ids=[...new Set(cc.matches.map(m=>m.id))];
   const ms=cc.matches.filter(m=>m.id===cc.profile || ids.length===1);
@@ -2354,24 +2562,28 @@ function renderCC(){
     </div>
     <div class="ccbar" style="margin-top:8px"><button class="mmbtn ${inclSquad?"on":""}" id="ccSquad">👥 Include squad chests</button>${inclSquad?`<button class="mmbtn ${inclEst?"on":""}" id="ccSqEst">◌ Squad estimates</button>`:""}<span class="note" style="margin:0">Ammo boxes, food crates and other containers are never counted as chests.</span></div>
     ${inclSquad?`<div class="note sqwarn">⚠️ Squad chests are counted the same way as yours, but only while your teammates were close enough to you for your replay to record them. ${inclEst?"To fill the gap, matches that have routes on the Match Map (the latest 60) also add an estimate from the chest spots your teammates stood next to, tuned on your own matches. Your own chests stay exact; the squad part is partly a guess.":"Squad estimates are off, so only chests your replay actually saw are added. Your own chests stay exact."}${anyMates?"":" These matches don't have squad data yet (read them with the PC app)."}</div>`:""}
+    ${recordsHTML(ms)}
     ${ccDaysHTML(ms)}
     ${hotDropsHTML()}
     <div class="lbl" style="margin-top:14px">Treasures found${pirates?` · 🏴‍☠️ Pirate token ×${pirates}`:""}</div>
     <div class="cctre">${Object.keys(tre).length?Object.entries(tre).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<span class="pz" style="--c:#ffd84a">${n} ×${c}</span>`).join(""):`<span class="pz none">None yet</span>`}</div>
     <div class="ccbar"><button class="b1 again" id="ccUse" style="font-size:15px;padding:8px 14px">Use ${avg.toFixed(1)} chests/game in the calculator</button></div>
-    <div class="lbl" style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">Recent replays <button class="mmbtn ${mmFavOnly?"on":""}" id="ccFavOnly" style="text-transform:none;letter-spacing:0">★ Favorites only${FAVS.size?` (${ms.filter(m=>isFav(m.file)).length})`:""}</button></div>
+    <div class="lbl" style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">Recent replays <input id="ccSearch" class="ccsearch" placeholder="🔍 Search notes, modes, treasures…" value="${esc(ccQ)}"><button class="mmbtn ${mmFavOnly?"on":""}" id="ccFavOnly" style="text-transform:none;letter-spacing:0">★ Favorites only${FAVS.size?` (${ms.filter(m=>isFav(m.file)).length})`:""}</button></div>
     ${mmFavOnly&&!ms.some(m=>isFav(m.file))?`<div class="note">No favorites yet. Tap ☆ on a match to add it.</div>`:""}
-    ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).slice(0,ccShown).map(m=>`<div class="ccm" data-file="${m.file||""}" title="Open this match on the Match Map">
+    ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).filter(m=>!ccQ||[noteOf(m.file),m.mode,(m.tre||[]).join(" "),ccWhen(m),m.place?"#"+m.place:""].join(" ").toLowerCase().includes(ccQ.toLowerCase())).slice(0,ccShown).map(m=>`<div class="ccm" data-file="${m.file||""}" title="Open this match on the Match Map">
       <div class="d">${m.file?`<span class="fav ${isFav(m.file)?"on":""}" data-fav="${m.file}" title="Favorite">${isFav(m.file)?"★":"☆"}</span> `:""}${ccWhen(m)}</div>
       <div class="c">${ccN(m)}<small>chests${inclSquad?(()=>{ const q=ccSquadPart(m); return q.est?` · ${m.chests} yours + ${q.seen} squad seen${q.est>q.seen?` + ~${q.est-q.seen} est.`:""}`:""; })():""}</small></div>
       <div class="m">${m.mode}${m.place?` · #${m.place}${m.players?` of ${m.players}`:""}`:""}${m.elims!=null?` · ${m.elims} elim${m.elims===1?"":"s"}`:""}${m.ammo?` · ${m.ammo} ammo boxes`:""}</div>
       ${m.tre.length?`<div class="t">🏆 ${m.tre.join(", ")}</div>`:""}
+      ${noteOf(m.file)?`<div class="nt">📝 ${esc(noteOf(m.file))}</div>`:""}
       ${ccSquadHTML(m)}
     </div>`).join("")}
     ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length>ccShown?`<div class="mmmore"><span class="note" style="margin:0">Showing ${ccShown} of ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length}</span><button class="mmbtn" id="ccMore">Show ${Math.min(15,(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length-ccShown)} more</button><button class="mmbtn" id="ccAllR">Show all</button></div>`:""}
     ${cc.live?"":`<div class="note">From ${cc.file}${name?` (${name})`:""}, imported ${when(cc.at)}. Import again after playing to update. <a href="#" id="ccClear" style="color:var(--muted)">Remove</a></div>`}`;
   document.querySelectorAll("#ccOut .ccm").forEach(el=>el.onclick=e=>{ if(e.target.closest(".fav")) return; openMatch(el.dataset.file, el); });
   document.querySelectorAll("#ccOut .fav").forEach(el=>el.onclick=()=>{ toggleFav(el.dataset.fav); const y=scrollY; renderCC(); scrollTo(0,y); });
+  if($("ccSearch")){ const q=$("ccSearch"); q.oninput=()=>{ ccQ=q.value; clearTimeout(q._t); q._t=setTimeout(()=>{ const pos=q.selectionStart; renderCC(); const n=$("ccSearch"); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} },250); }; }
+  document.querySelectorAll("#ccOut .rec.go").forEach(el=>el.onclick=()=>openMatch(el.dataset.file, el));
   if($("ccFavOnly")) $("ccFavOnly").onclick=()=>{ mmFavOnly=!mmFavOnly; const y=scrollY; renderCC(); scrollTo(0,y); };
   const keep=f=>{ const y=scrollY; f(); renderCC(); scrollTo(0,y); };
   document.querySelectorAll("#ccOut .hdrow[data-p]").forEach(el=>el.onclick=()=>keep(()=>{ hotSel=hotSel===el.dataset.p?null:el.dataset.p; }));
@@ -2477,7 +2689,7 @@ function runCalc(){
           if(p.matches.length){ const keep=mm&&mm.matches&&mm.matches[mmSel]?mm.matches[mmSel].file:null;
             p.file="your replays"; mm=p; mm.available=p.available||p.matches.length;
             if(mmPendingOpen){ const f=mmPendingOpen; mmPendingOpen=null; const j=mm.matches.findIndex(m=>m.file===f); if(j>=0){ mmSel=j; mmT=1e9; stopPlay(); showTab("match-map",true); $("mmOut").innerHTML=""; renderMap(); if(cc) renderCC(); return void setTimeout(poll,5000); } } cleanAll(); const i=keep?mm.matches.findIndex(m=>m.file===keep):-1; if(i>=0) mmSel=i; else { mmSel=0; mmT=1e9; } if(cc) renderCC();
-            if(!document.getElementById("match-map")||true){ $("mmOut").innerHTML=""; renderMap(); } } }
+            if(!(document.activeElement&&document.activeElement.id==="mmNote")){ $("mmOut").innerHTML=""; renderMap(); } } }
       }
     }catch(e){ if(++fails>=2) stat.forEach(el=>el.innerHTML="🔴 The Companion app isn't running. Start it again to update."); }
     pollT=setTimeout(poll, 5000);
