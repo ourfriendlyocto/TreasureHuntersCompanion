@@ -416,6 +416,13 @@ body.mmfs .mmstage .mmctl{padding:0 10px}
 body.mmfs .mmfsx{display:block;position:absolute;top:10px;right:10px;z-index:5}
 body.mmfs :has(> .mmstage), body.mmfs :has(.mmstage){transform:none!important;filter:none!important;backdrop-filter:none!important;contain:none!important;animation:none!important;z-index:auto!important;will-change:auto!important}
 body.mmfs .mmstage .mmctl{justify-content:center;margin:0}
+.mmgrid{display:grid;grid-template-columns:minmax(330px,1fr) minmax(0,2.3fr);grid-template-rows:auto 1fr;grid-template-areas:"a s" "b s";gap:0 18px;align-items:start}
+.mmgrid .mmleft{grid-area:a;min-width:0}
+.mmgrid .mmleft.mmlb{grid-area:b}
+.mmgrid .mmright{grid-area:s;position:sticky;top:8px;min-width:0}
+.mmgrid .mmright .mapwrap{aspect-ratio:auto;height:calc(100vh - 30px - var(--mmctl,120px));max-height:none;min-height:320px;margin-top:0}
+.mmgrid .mmleft .tips{grid-template-columns:1fr}
+@media (max-width:1000px){ .mmgrid{display:block} .mmgrid .mmright{position:static} .mmgrid .mmright .mapwrap{aspect-ratio:1146/1175;height:auto;max-height:max(320px, calc(100vh - 150px));margin-top:10px} }
 .mmmore{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .mapwrap{position:relative;display:grid;margin:10px 0 0;width:100%;border-radius:12px;overflow:auto;aspect-ratio:1146/1175;max-height:max(320px, calc(100vh - 150px));overscroll-behavior:contain;touch-action:pan-x pan-y;background:#0a1433;border:1px solid var(--line);-webkit-overflow-scrolling:touch}
 .mapinner{position:relative;margin:auto;aspect-ratio:1146/1175}
@@ -585,7 +592,7 @@ body .tabs{max-width:948px;margin-left:auto;margin-right:auto}
   </details>
 
   <details class="panel" open data-sec="real-chests">
-    <summary>My real chests</summary>
+    <summary>My chests</summary>
     <div class="cc">
       <div class="note appstat" style="margin-top:0;display:none"></div>
       <div class="note noapp" style="margin-top:0">Your real chest history. Open this page from the <b>Treasure Hunters Companion</b> PC app and it fills in by itself from your replays. On another device, import the app's <code>chests.json</code> (or a ChestCounter <code>data.json</code>).</div>
@@ -1327,6 +1334,7 @@ let mmSimple=false; try{ mmSimple=localStorage.getItem("fnMapSimple")==="1"; }ca
 let mmStorm=true; try{ mmStorm=localStorage.getItem("fnMapStorm")!=="0"; }catch(e){}
 const SQUAD_COLORS=["#3ef0ff","#ff5ad1","#a8ff3e","#ffa23e"];
 let mmSquad=true; try{ mmSquad=localStorage.getItem("fnMapSquad")!=="0"; }catch(e){}
+let mmSide=false; try{ mmSide=localStorage.getItem("fnMapLayout")==="side"; }catch(e){}
 let mmEmotes=true; try{ mmEmotes=localStorage.getItem("fnMapEmotes")!=="0"; }catch(e){}
 let mmFavOnly=false; let FAVS=new Set(); try{ FAVS=new Set(JSON.parse(localStorage.getItem("fnFavs")||"[]")); }catch(e){}
 function isFav(file){ return !!file&&FAVS.has(file); }
@@ -1628,22 +1636,25 @@ function renderMap(exp){
   const inner=$("mmInner");
   if(inner){ inner.querySelector(":scope > svg:not(.spotl)").outerHTML=svg; hdUpdate(); spotsUpdate(ik, m); timelineMark(tc); if($("mmDiag")) $("mmDiag").textContent=mmDiag; $("mmTime").textContent=`${mmClock(tc-t0)} / ${mmClock(tEnd-t0)}`; $("mmRange").value=tc; return; }
   if(window.mmHideTip) mmHideTip();
-  $("mmOut").innerHTML=`
+  $("mmOut").innerHTML=`${mmSide?`<div class="mmgrid"><div class="mmleft">`:""}
     <div class="mmpick">${mm.matches.length>1?`<select class="mmsel" id="mmPick">${mm.matches.map((x,i)=>mmFavOnly&&!isFav(x.file)&&i!==mmSel?"":`<option value="${i}" ${i===mmSel?"selected":""}>${isFav(x.file)?"★ ":""}${when(new Date(x.start).getTime())} · ${prettyMode(x.playlist)}${x.placement?` · #${x.placement}`:""}${x.kills!=null?` · ${x.kills} elims`:""}</option>`).join("")}</select>`:""}${m.file&&!mm.demo?`<button class="mmbtn ${isFav(m.file)?"on":""}" id="mmFav" title="Favorite this match">${isFav(m.file)?"★ Favorite":"☆ Favorite"}</button><button class="mmbtn ${mmFavOnly?"on":""}" id="mmFavOnly">★ Favorites only</button>`:""}</div>
     ${IS_APP&&mm.available>mm.matches.length?`<div class="mmmore"><span class="note" style="margin:0">Showing your newest ${mm.matches.length} of ${mm.available} matches</span><button class="mmbtn" id="mmMore">Show ${Math.min(60,mm.available-mm.matches.length)} more</button><button class="mmbtn" id="mmAll">Show all</button></div>`:""}
     <div class="mmstat">${stats.map(t=>`<span class="pz" style="--c:#2fb6ff">${t}</span>`).join("")}</div>
     ${treasureChips(m)}
     ${loadoutHTML(m)}
+  ${mmSide?`</div>`:""}
+  ${mmSide?`<div class="mmright">`:""}
     <div class="mmstage" id="mmStage"><div class="mapwrap" id="mmWrap"><div class="mapinner" id="mmInner" style="width:${mmZoom*mapFitW()}px"><img src="img/map.jpg" alt="Season map">${svg}</div></div><button class="mmbtn mmfsx" id="mmFsX" title="Leave full screen (Esc)">✕ Exit full screen</button>
     <div class="note" id="mmDiag" style="color:#ffb4a8">${mmDiag}</div>
     <div class="mmctl"><button class="mmbtn" id="mmPlay">▶</button><input type="range" id="mmRange" min="${t0}" max="${tEnd}" step="0.5" value="${tc}"><span class="tm" id="mmTime">${mmClock(tc-t0)} / ${mmClock(tEnd-t0)}</span>
       <select id="mmSpeed" class="mmspd" title="Playback speed">${[1,2,5,10,20,30,60,120].map(v=>`<option value="${v}" ${v===mmSpeed?"selected":""}>${v}×</option>`).join("")}</select>
       <button class="mmbtn ${mmFollow?"on":""}" id="mmFollow" title="Keep the map centered on you while it plays (when zoomed in)">🎯 Follow</button></div>
     <div class="mmctl mmtog"><button class="mmbtn ${mapShowChests?"on":""}" id="mmChests">📦 Chests</button><button class="mmbtn ${mmAmmo?"on":""}" id="mmAmmo">🟩 Ammo boxes</button><button class="mmbtn ${mmPlaces?"on":""}" id="mmPlaces">🏷️ Names</button><button class="mmbtn ${mmStorm?"on":""}" id="mmStorm">🌀 Storm</button><button class="mmbtn ${mmElims?"on":""}" id="mmElims">✕ Elims</button><button class="mmbtn ${mmDowns?"on":""}" id="mmDowns">▾ Downs</button><button class="mmbtn ${mmEmotes?"on":""}" id="mmEmotes" title="Where you (and your squad) emoted">💃 Emotes</button>${(m.squad||[]).some(p=>p.chests&&p.chests.length)||mmCcMatch(m)?.mateChests?`<button class="mmbtn ${inclSquad?"on":""}" id="mmSqCh">👥 Squad Chests</button>`:""}${inclSquad&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<button class="mmbtn ${inclEst?"on":""}" id="mmSqEst" title="Add a guess from the chest spots your teammates stood next to">◌ Squad estimates</button>`:""}<button class="mmbtn ${mmSimple?"on":""}" id="mmSimple">🟥 Simple</button><button class="mmbtn" id="mmZoomReset">⤢ Fit</button><button class="mmbtn ${mmFs?"on":""}" id="mmFs" title="Full screen (Esc to leave)">⛶ ${mmFs?"Exit full screen":"Full screen"}</button><button class="mmbtn" id="mmSave">💾 Save Image</button><button class="mmbtn" id="mmGif">🎞️ Save GIF</button><span class="note" style="margin:0">Scroll or pinch to zoom, drag to move</span></div></div>
+  ${mmSide?`</div><div class="mmleft mmlb">`:""}
     <div class="mmleg">${PHASES.map(p=>`<span><i style="background:${p.c}"></i>${p.n}</span>`).join("")}<span>⬇ landed</span>${mmMatch()&&mmMatch().bus?`<span style="color:#3ec5ff">››› bus</span>`:""}<span>🟨 chest</span><span style="color:#5fd35a">■ ammo box</span><span style="color:#b9c0d0">■ other</span><span style="color:#ff6b5e">✕ elim</span><span style="color:#ffa04d">▾ down</span><span style="color:#ffd84a">🔑 key</span><span>☠ / 👑 end</span><span style="color:#c58bff">◯ storm</span></div>
     ${timelineHTML(m)}
     ${tipsHTML(m)}
-    <div class="note">${mm.demo?"Demo path (made up). Import your own paths.json to see your matches.":`From ${mm.file||"paths.json"} · ${mm.matches.length} match${mm.matches.length===1?"":"es"}${mm.grid?"":" · no map grid in replays, using a default alignment"}`}</div>`;
+    <div class="note">${mm.demo?"Demo path (made up). Import your own paths.json to see your matches.":`From ${mm.file||"paths.json"} · ${mm.matches.length} match${mm.matches.length===1?"":"es"}${mm.grid?"":" · no map grid in replays, using a default alignment"}`}</div>${mmSide?`</div></div>`:""}`;
   if($("mmMore")) $("mmMore").onclick=()=>{ mmLimit=mm.matches.length+60; $("mmMore").textContent="Loading…"; window.appRefresh&&appRefresh(); };
   if($("mmAll")) $("mmAll").onclick=()=>{ mmLimit=100000; $("mmAll").textContent="Loading…"; window.appRefresh&&appRefresh(); };
   document.querySelectorAll("#mmOut .tip").forEach(el=>el.onclick=()=>{
@@ -1680,6 +1691,7 @@ function renderMap(exp){
   $("mmSimple").onclick=()=>{ mmSimple=!mmSimple; try{localStorage.setItem("fnMapSimple",mmSimple?"1":"0")}catch(e){} $("mmSimple").classList.toggle("on",mmSimple); renderMap(); };
   $("mmSave").onclick=saveMapImage;
   $("mmGif").onclick=saveMapGif;
+  if(mmSide){ const st=$("mmStage"); const h=[...st.children].filter(c=>c.id!=="mmWrap"&&c.offsetParent).reduce((a,c)=>a+c.offsetHeight+8,0); document.body.style.setProperty("--mmctl",h+"px"); }
   { const before=$("mmInner").clientWidth; applyMapSize(); if(Math.abs($("mmInner").clientWidth-before)>2) requestAnimationFrame(()=>renderMap()); }
   wireZoom(); hdUpdate(); spotsUpdate(ik, m); timelineMark(tc);
 }
@@ -1989,6 +2001,11 @@ function renderSettings(){
         <span class="ccrange">${on("setEstOn",inclEst,"On")}${on("setEstOff",!inclEst,"Off")}</span></div>
     </div>
     <div class="setsec">
+      <div class="lbl">Match Map</div>
+      <div class="setrow"><span>Map display<span class="sd">"Map on the right" keeps the map on screen while you scroll through the squad, timeline and route tips on the left (wide screens only).</span></span>
+        <span class="ccrange">${on("setLayStack",!mmSide,"Map below")}${on("setLaySide",mmSide,"Map on the right")}</span></div>
+    </div>
+    <div class="setsec">
       <div class="lbl">Saving the map</div>
       <div class="setrow"><span>💾 Image size<span class="sd">${IS_APP?"Large and Huge use the detailed HD map.":"The detailed HD map is used in the PC app; here the normal map is scaled up (lines and icons stay sharp)."} Huge saves as a JPG so the file stays small enough to share.</span></span>
         <span class="ccrange">${[[1,"Normal · 1146 px"],[2,"Large · 2292 px"],[3,"Huge · 3438 px"]].map(([v,t])=>on("setImg"+v,imgScale===v,t)).join("")}</span></div>
@@ -2007,6 +2024,8 @@ function renderSettings(){
   const b=(id,f)=>{ if($(id)) $(id).onclick=()=>{ f(); renderSettings(); }; };
   const setAvg=v=>{ avgLast10=v; try{ localStorage.setItem("fnAvgLast10",v?"1":"0"); }catch(e){} if(cc) renderCC(); };
   b("setAvgAll",()=>setAvg(false)); b("setAvg10",()=>setAvg(true));
+  const setLay=v=>{ mmSide=v; try{ localStorage.setItem("fnMapLayout",v?"side":"stack"); }catch(e){} if($("mmOut")) $("mmOut").innerHTML=""; if(mm&&mm.matches&&mm.matches.length) renderMap(); };
+  b("setLayStack",()=>setLay(false)); b("setLaySide",()=>setLay(true));
   [1,2,3].forEach(v=>b("setImg"+v,()=>{ imgScale=v; try{ localStorage.setItem("fnImgScale",v); }catch(e){} }));
   [560,720,900].forEach(v=>b("setGif"+v,()=>{ gifW=v; try{ localStorage.setItem("fnGifW",v); }catch(e){} }));
   b("setSqOn",()=>setInclSquad(true)); b("setSqOff",()=>setInclSquad(false));
@@ -2020,7 +2039,7 @@ $("setSndOn").onclick=()=>setMuted(false); $("setSndOff").onclick=()=>setMuted(t
 try{ const a=localStorage.getItem("fnAnim"); if(a) $("anim").value=a; }catch(e){}
 $("anim").onchange=()=>{ try{ localStorage.setItem("fnAnim",$("anim").value); }catch(e){} };
 setTimeout(()=>{
-// ---- tabs: Simulator / Match map / Real chests ----
+// ---- tabs: Chests / Match map / Simulator / Settings ----
 (function(){
   const wrap=document.querySelector(".wrap");
   const secOf=el=> el.dataset.sec || (el.id==="tabs"||el.classList.contains("top")||el.classList.contains("apptitle") ? "all" : "simulator");
@@ -2212,7 +2231,7 @@ function tipsHTML(m){
     const until=l[0]+Math.max(240, R.len*PX_M/5.5+R.stops.length*25), mine=myChestPx(m).filter(c=>c[0]>=l[0]&&c[0]<=until).length;
     route=`<div class="tip ${tipRoute?"on":""}" id="tipRoute"><b>🟡 Suggested route from where you landed (${hdEsc(placeOf(lx,ly))})</b><small>${R.stops.length} stops · about ${spots} chest spots over ${mt} m (~${Math.max(1,Math.round(mt/5.5/60))} min on foot plus looting). You opened ${mine} chest${mine===1?"":"s"} in your first ${Math.round((until-l[0])/60)} min.</small></div>`; }
   return `<div class="lbl" style="margin-top:14px">🧭 Route tips <span style="text-transform:none;letter-spacing:0;font-weight:500">· for this match · tap one to show it on the map</span></div>
-    <div class="tips">${route}${ds.length?ds.map((d,i)=>`<div class="tip ${tipSel===i?"on":""}" data-tip="${i}"><b>${mmss(d.a-t0)}–${mmss(d.b-t0)} · ${mmss(d.dur)} without a chest near ${hdEsc(d.place)}</b><small>${d.best?`💡 ${d.best.c.n} chest spots about ${Math.round(d.best.d*PX_M)} m off your route (green)`:"No good chest spots just off this stretch."}</small></div>`).join("")
+    <div class="tips">${route}${ds.length?ds.map((d,i)=>`<div class="tip ${tipSel===i?"on":""}" data-tip="${i}"><b>${mmss(d.a-t0)}–${mmss(d.b-t0)} · ${mmss(d.dur)} without a chest ${/^Wilds near /.test(d.place)?"in the wilds near "+hdEsc(d.place.slice(11)):"near "+hdEsc(d.place)}</b><small>${d.best?`💡 ${d.best.c.n} chest spots about ${Math.round(d.best.d*PX_M)} m off your route (green)`:"No good chest spots just off this stretch."}</small></div>`).join("")
       :`<div class="note" style="margin:4px 0">No dry stretches: you opened a chest at least every 90 seconds. 👍</div>`}</div>`;
 }
 function tipsSvg(m,k){
