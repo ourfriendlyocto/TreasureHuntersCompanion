@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>TreasureHuntersCompanion</AssemblyName>
+    <RootNamespace>Companion</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>..\..\src\ChestCounter\app.ico</ApplicationIcon>
+    <!-- the replay parser finds its types by reflection -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the whole web app (page, pictures, sounds) lives inside the exe -->
+    <EmbeddedResource Include="..\..\site\**\*" LogicalName="site/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the app window shows the page with Edge WebView2 (built into Windows 10/11) -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- ChestCounter by xdoofy92 (MIT): its replay analyzer does the chest counting -->
+    <ProjectReference Include="..\..\src\ChestCounter\ChestCounter.csproj" />
+  </ItemGroup>
+</Project>
