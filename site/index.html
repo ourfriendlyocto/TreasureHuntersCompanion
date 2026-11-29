@@ -2214,13 +2214,17 @@ async function saveShareCard(){
       g.fillStyle="rgba(8,14,48,.75)"; g.beginPath(); g.roundRect(x,y,tw,th,24); g.fill(); g.strokeStyle="rgba(255,255,255,.12)"; g.lineWidth=2; g.stroke();
       g.fillStyle="#9fb0ff"; g.font=`700 28px Inter, Arial, sans-serif`; g.fillText(k,x+tw/2,y+50);
       g.fillStyle=i===0?"#ffd84a":"#fff"; g.font=`82px ${font}`; g.fillText(String(v),x+tw/2,y+138); });
-    // player + outfit
-    const py=ty+2*(th+20)+30; let ox=W/2;
-    const oid=m.loadout&&m.loadout.outfit&&m.loadout.outfit.id;
-    if(IS_APP&&oid){ try{ const im=await load(`/api/cos/${encodeURIComponent(oid)}`); g.save(); g.beginPath(); g.arc(mx+70,py+60,64,0,Math.PI*2); g.clip(); g.fillStyle="#2a3f9e"; g.fillRect(mx,py-10,140,140); g.drawImage(im,mx+6,py-4,128,128); g.restore(); ox=mx+160; g.textAlign="left"; }catch(e){} }
-    g.fillStyle="#fff"; g.font=`58px ${font}`; g.fillText(String(m.player||"Me").toUpperCase(),ox,py+62);
-    const sq=(m.squad||[]).map(p=>p.player).filter(Boolean); g.fillStyle="#cfd8ff"; g.font=`500 30px Inter, Arial, sans-serif`;
-    g.fillText(sq.length?`with ${sq.join(", ")}`:(m.loadout&&m.loadout.outfit&&m.loadout.outfit.name)||"",ox,py+108);
+    // you and your squad: outfit icon (PC app) with the name under it
+    const crew=[{name:m.player||"Me", o:m.loadout&&m.loadout.outfit, me:true},...(m.squad||[]).map(q=>({name:q.player||"Teammate", o:q.outfit}))].slice(0,4);
+    const cw=box/crew.length, py=ty+2*(th+20)+16, R=crew.length>2?62:72;
+    for(let i=0;i<crew.length;i++){ const p=crew[i], x=mx+cw*i+cw/2, y=py+R+4;
+      g.save(); g.beginPath(); g.arc(x,y,R,0,Math.PI*2); g.fillStyle=p.me?"#3d2f9e":"#22357f"; g.fill(); g.clip();
+      let drew=false; if(IS_APP&&p.o&&p.o.id){ try{ const im=await load(`/api/cos/${encodeURIComponent(p.o.id)}`); g.drawImage(im,x-R,y-R,R*2,R*2); drew=true; }catch(e){} }
+      if(!drew){ g.fillStyle="#cfd8ff"; g.textAlign="center"; g.textBaseline="middle"; g.font=`${Math.round(R*.9)}px ${font}`; g.fillText(String(p.name).slice(0,1).toUpperCase(),x,y+4); g.textBaseline="alphabetic"; }
+      g.restore(); g.lineWidth=5; g.strokeStyle=p.me?"#ffd84a":"rgba(255,255,255,.55)"; g.beginPath(); g.arc(x,y,R,0,Math.PI*2); g.stroke();
+      g.textAlign="center"; g.fillStyle=p.me?"#ffd84a":"#fff"; let fs=crew.length>2?30:36; g.font=`${fs}px ${font}`; const nm=String(p.name).toUpperCase();
+      while(g.measureText(nm).width>cw-16&&fs>16){ fs-=2; g.font=`${fs}px ${font}`; } g.fillText(nm,x,y+R+fs+6);
+      if(p.o&&p.o.name){ g.fillStyle="rgba(207,216,255,.75)"; let f2=22; g.font=`500 ${f2}px Inter, Arial, sans-serif`; while(g.measureText(p.o.name).width>cw-16&&f2>13){ f2--; g.font=`500 ${f2}px Inter, Arial, sans-serif`; } g.fillText(p.o.name,x,y+R+fs+6+f2+8); } }
     g.textAlign="center"; g.fillStyle="rgba(207,216,255,.55)"; g.font=`500 26px Inter, Arial, sans-serif`; g.fillText("Treasure Hunters Companion",W/2,H-40);
     const blob=await new Promise(res=>c.toBlob(res,"image/png"));
     await deliverImage(blob,`fortnite-card-${new Date(m.start).toISOString().slice(0,16).replace(/[:T]/g,"-")}.png`,btn,label);
