@@ -555,6 +555,7 @@ body .tabs{max-width:948px;margin-left:auto;margin-right:auto}
 .trt.own{border-color:#2fd3a0;background:rgba(47,211,160,.08)}
 .trt .trp .pic{width:100%;height:120px;border-radius:8px;object-fit:cover;display:block}.trt .trp .pic.contain{object-fit:contain;background:#0b1640}
 .trt .trn{font-weight:700;font-size:14px;line-height:1.2}.trt .trs{font-size:12px;color:#ffe9a8}
+.trshare{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .trt .mmbtn{justify-content:center;margin-top:auto}
 @media (max-width:560px){ .tabs button{font-size:13px;padding:10px 2px} .trtop .v{font-size:22px} }
 .tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px;margin-top:6px}
@@ -2119,16 +2120,64 @@ function renderTracker(){
         <button class="mmbtn ${o?"on":""}" data-tro="${id}:${k}">${o?"✓ Owned":"Mark owned"}</button></div>`; }).join("");
     const co=VARS[id].filter((_,k)=>ownedV(id,k)).length;
     return `<div class="lbl" style="margin-top:14px">${CAT[id]} <span style="text-transform:none;letter-spacing:0;font-weight:500">· ${co}/${VARS[id].length} owned</span></div><div class="trg">${tiles}</div>`; }).join("");
-  const pir=(cc?cc.matches:[]).filter(m=>m.pirate).length;
-  const other={}; finds.filter(f=>!f.used).forEach(f=>other[f.n]=(other[f.n]||0)+1);
-  out.innerHTML=`<div class="trtop"><div><div class="k">Owned</div><div class="v">${own}<small>/${total}</small></div></div><div><div class="k">Found in your games</div><div class="v">${found}<small>/${total}</small></div></div><div><div class="k">🏴‍☠️ Pirate tokens</div><div class="v">${pir}</div></div></div>
+  const pirM=(cc?cc.matches:[]).filter(m=>m.pirate), pir=pirM.length, pirFirst=pirM.map(m=>m.t).filter(Boolean).sort()[0], PI=ITEMS.find(i=>i.id==="pirate");
+  const totalFinds=finds.length;
+  const other={}; finds.filter(f=>!f.used&&!/pirate|pirata/i.test(f.n)).forEach(f=>other[f.n]=(other[f.n]||0)+1);
+  out.innerHTML=`<div class="trtop"><div><div class="k">Owned</div><div class="v">${own}<small>/${total}</small></div></div><div><div class="k">Found in your games</div><div class="v">${found}<small>/${total}</small></div></div><div><div class="k">Treasures found</div><div class="v">${totalFinds}</div></div></div>
     <div class="trbar"><i style="width:${(own/total*100).toFixed(1)}%"></i></div>
     <div class="note">Every Golden Week treasure. "Found" comes from your replays; "Owned" is shared with the simulator's One of each, so owned items drop out of its pool. ${cc?"":"Found counts show up once the app has read your replays (or you import your chests)."}</div>
+    <div class="trshare"><button class="mmbtn" id="trShare">📱 Share card</button><span class="note" style="margin:0">A tall picture of your collection for Discord or a phone story.</span></div>
     ${cats}
+    <div class="lbl" style="margin-top:14px">Item Shop Token</div><div class="trg"><div class="trt ${pir?"own":""}"><div class="trp">${pic(PI)}</div><div class="trn">${esc(PI.name)}</div>
+      <div class="trs">${pir?`🏴‍☠️ Found ×${pir}${pirFirst?` · first ${new Date(pirFirst).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:""}`:`<span style="opacity:.6">Not found in your games yet</span>`}</div></div></div>
     ${Object.keys(other).length?`<div class="lbl" style="margin-top:14px">Other treasures you found</div><div class="cctre">${Object.entries(other).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<span class="pz" style="--c:#ffd84a">${esc(n)} ×${c}</span>`).join("")}</div>`:""}`;
+  $("trShare").onclick=()=>saveTrackerCard({own,found,total,pir,finds});
   out.querySelectorAll("[data-tro]").forEach(b=>b.onclick=()=>{ const [id,k]=b.dataset.tro.split(":"), key=id+k;
     if(!uniqOn()){ $("uniq").checked=true; try{localStorage.setItem("fnChestUniq","1")}catch(_){} }
     if(state.ov[key]) delete state.ov[key]; else state.ov[key]=1; save(); renderOdds(); if(typeof calcNote==="function") calcNote(); renderTracker(); });
+}
+
+// ---- tracker share card: the whole Golden Week collection in one tall picture ----
+async function saveTrackerCard(T){
+  const btn=$("trShare"), label=btn.textContent; btn.textContent="Making card…";
+  try{
+    const load=src=>new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=src; });
+    const W=1080, H=1920, c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
+    const font=(getComputedStyle(document.body).getPropertyValue("--fnf")||"Anton, Impact, sans-serif").trim();
+    const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#0b1640"); bg.addColorStop(1,"#1d2f8a"); g.fillStyle=bg; g.fillRect(0,0,W,H);
+    const player=(mm&&mm.matches&&mm.matches[0]&&!mm.demo&&mm.matches[0].player)||"";
+    g.textAlign="center"; g.fillStyle="#ffd84a"; g.font=`78px ${font}`; g.fillText("TREASURE HUNTERS",W/2,112);
+    g.fillStyle="#cfd8ff"; g.font=`600 34px Inter, Arial, sans-serif`; g.fillText(`${player?player+"'s ":""}Golden Week collection`,W/2,166);
+    // progress
+    const bx=60, bw=W-120; g.fillStyle="rgba(8,14,48,.8)"; g.beginPath(); g.roundRect(bx,200,bw,34,17); g.fill();
+    const pg=g.createLinearGradient(bx,0,bx+bw,0); pg.addColorStop(0,"#ffd84a"); pg.addColorStop(1,"#ffb21a"); g.fillStyle=pg; g.beginPath(); g.roundRect(bx,200,Math.max(34,bw*T.own/T.total),34,17); g.fill();
+    g.fillStyle="#fff"; g.font=`46px ${font}`; g.fillText(`${T.own} / ${T.total} OWNED`,W/2,292);
+    g.fillStyle="#9fb0ff"; g.font=`600 26px Inter, Arial, sans-serif`; g.fillText(`${T.found} of ${T.total} found in my games · ${T.finds.length} treasure${T.finds.length===1?"":"s"} found in all`,W/2,334);
+    // the 25 items, one row per category
+    const ts=184, gap=14, gx=(W-(5*ts+4*gap))/2; let y=380; const norm=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+    for(const id of Object.keys(CAT)){
+      g.textAlign="left"; g.fillStyle="#cfd8ff"; g.font=`600 26px Inter, Arial, sans-serif`; g.fillText(CAT[id].toUpperCase(),gx,y+24);
+      const co=VARS[id].filter((_,k)=>ownedV(id,k)).length; g.textAlign="right"; g.fillStyle="#ffd84a"; g.fillText(`${co}/${VARS[id].length}`,W-gx,y+24); y+=40;
+      for(let k=0;k<VARS[id].length;k++){ const v=VARS[id][k], x=gx+k*(ts+gap), own=ownedV(id,k);
+        const a=norm(v.name), hit=T.finds.filter(f=>f.nn&&(f.nn===a||f.nn.includes(a)||(a.includes(f.nn)&&f.nn.length>6))).length;
+        g.save(); g.beginPath(); g.roundRect(x,y,ts,ts,18); g.fillStyle="#0b1640"; g.fill(); g.clip();
+        if(!own) g.filter="grayscale(1) brightness(.45)";
+        try{ const im=await load(v.img); const r=v.fit==="contain"?Math.min(ts/im.width,ts/im.height)*.92:Math.max(ts/im.width,ts/im.height), w=im.width*r, h=im.height*r; g.drawImage(im,x+(ts-w)/2,y+(ts-h)/2,w,h); }catch(e){}
+        g.filter="none"; g.restore();
+        g.lineWidth=own?5:2; g.strokeStyle=own?"#2fd3a0":"rgba(255,255,255,.18)"; g.beginPath(); g.roundRect(x,y,ts,ts,18); g.stroke();
+        if(own){ g.fillStyle="#2fd3a0"; g.beginPath(); g.arc(x+ts-24,y+24,18,0,Math.PI*2); g.fill(); g.fillStyle="#032a1e"; g.textAlign="center"; g.font=`800 24px Inter, Arial, sans-serif`; g.fillText("✓",x+ts-24,y+33); }
+        if(hit){ g.fillStyle="rgba(0,0,0,.7)"; g.beginPath(); g.roundRect(x+8,y+ts-40,74,32,10); g.fill(); g.fillStyle="#ffd84a"; g.textAlign="center"; g.font=`800 22px Inter, Arial, sans-serif`; g.fillText(`×${hit}`,x+45,y+ts-16); } }
+      y+=ts+26; }
+    // pirate token
+    const PI=ITEMS.find(i=>i.id==="pirate"); y+=6;
+    g.fillStyle="rgba(8,14,48,.75)"; g.beginPath(); g.roundRect(gx,y,W-2*gx,150,22); g.fill();
+    try{ const im=await load(PI.img); const r=Math.min(120/im.width,120/im.height), w=im.width*r, h=im.height*r; if(!T.pir) g.filter="grayscale(1) brightness(.5)"; g.drawImage(im,gx+20+(120-w)/2,y+15+(120-h)/2,w,h); g.filter="none"; }catch(e){}
+    g.textAlign="left"; g.fillStyle="#fff"; g.font=`48px ${font}`; g.fillText("PIRATE SHOP ACCESS",gx+165,y+70);
+    g.fillStyle=T.pir?"#ffd84a":"#9fb0ff"; g.font=`600 30px Inter, Arial, sans-serif`; g.fillText(T.pir?`🏴‍☠️ Found ×${T.pir}`:"Not found yet",gx+165,y+115);
+    g.textAlign="center"; g.fillStyle="rgba(207,216,255,.55)"; g.font=`500 26px Inter, Arial, sans-serif`; g.fillText(`Treasure Hunters Companion · ${new Date().toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})}`,W/2,H-40);
+    const blob=await new Promise(res=>c.toBlob(res,"image/png"));
+    await deliverImage(blob,`treasure-collection-${new Date().toISOString().slice(0,10)}.png`,btn,label);
+  }catch(e){ console.error(e); btn.textContent="Couldn't make card"; setTimeout(()=>btn.textContent=label,2200); }
 }
 
 // ---- keyboard shortcuts (Match Map) ----
