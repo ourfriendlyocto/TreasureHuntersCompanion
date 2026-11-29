@@ -420,7 +420,7 @@ body.mmfs .mmstage .mmctl{justify-content:center;margin:0}
 .mmgrid .mmleft{grid-area:a;min-width:0}
 .mmgrid .mmleft.mmlb{grid-area:b}
 .mmgrid .mmright{grid-area:s;position:sticky;top:8px;min-width:0}
-.mmgrid .mmright .mapwrap{aspect-ratio:auto;height:calc(100vh - 30px - var(--mmctl,120px));max-height:none;min-height:320px;margin-top:0}
+.mmgrid .mmright .mapwrap{aspect-ratio:auto;height:var(--mmside,calc(100vh - 380px));max-height:none;min-height:300px;margin-top:0}
 .mmgrid .mmleft .tips{grid-template-columns:1fr}
 @media (max-width:1000px){ .mmgrid{display:block} .mmgrid .mmright{position:static} .mmgrid .mmright .mapwrap{aspect-ratio:1146/1175;height:auto;max-height:max(320px, calc(100vh - 150px));margin-top:10px} }
 .mmmore{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
@@ -1324,8 +1324,13 @@ let mmSpeed=30, mmFollow=true; try{ mmSpeed=+localStorage.getItem("fnMapSpeed")|
 // the map box can be wider than the map: at "Fit" the map fills the box's height or width, with blank space around it
 function mapFitW(){ const w=$("mmWrap"); if(!w) return Math.min((document.querySelector(".mm")||document.body).clientWidth||360, Math.max(320,innerHeight-150)*MAPW/MAPH);
   return Math.max(60, Math.min(w.clientWidth, w.clientHeight*MAPW/MAPH)); }
+// "Map on the right": size the map so the map, play bar and buttons all fit on screen without scrolling
+function sideFit(){ const st=$("mmStage"); if(!mmSide||!st||mmFs||innerWidth<=1000) return;
+  const ctl=[...st.children].filter(c=>c.id!=="mmWrap"&&c.offsetParent).reduce((a,c)=>a+c.offsetHeight+8,0);
+  const top=Math.max(8, st.getBoundingClientRect().top+scrollY); // where the map starts on the page
+  document.body.style.setProperty("--mmside",Math.max(300, innerHeight-top-ctl-20)+"px"); }
 function applyMapSize(){ const i=$("mmInner"); if(i) i.style.width=(mmZoom*mapFitW())+"px"; }
-addEventListener("resize",()=>{ if(!$("mmInner")) return; applyMapSize(); clearTimeout(applyMapSize._t); applyMapSize._t=setTimeout(()=>{ renderMap(); hdUpdate(); },120); });
+addEventListener("resize",()=>{ if(!$("mmInner")) return; sideFit(); applyMapSize(); clearTimeout(applyMapSize._t); applyMapSize._t=setTimeout(()=>{ renderMap(); hdUpdate(); },120); });
 function followMe(){ const wrap=$("mmWrap"), inner=$("mmInner"); if(!wrap||!inner||!mmHere||mmZoom<1.2) return;
   const sx=inner.offsetLeft+mmHere[0]/MAPW*inner.clientWidth, sy=inner.offsetTop+mmHere[1]/MAPH*inner.clientHeight, mx=wrap.clientWidth*.3, my=wrap.clientHeight*.3;
   if(sx<wrap.scrollLeft+mx||sx>wrap.scrollLeft+wrap.clientWidth-mx) wrap.scrollLeft=sx-wrap.clientWidth/2;
@@ -1691,7 +1696,7 @@ function renderMap(exp){
   $("mmSimple").onclick=()=>{ mmSimple=!mmSimple; try{localStorage.setItem("fnMapSimple",mmSimple?"1":"0")}catch(e){} $("mmSimple").classList.toggle("on",mmSimple); renderMap(); };
   $("mmSave").onclick=saveMapImage;
   $("mmGif").onclick=saveMapGif;
-  if(mmSide){ const st=$("mmStage"); const h=[...st.children].filter(c=>c.id!=="mmWrap"&&c.offsetParent).reduce((a,c)=>a+c.offsetHeight+8,0); document.body.style.setProperty("--mmctl",h+"px"); }
+  sideFit();
   { const before=$("mmInner").clientWidth; applyMapSize(); if(Math.abs($("mmInner").clientWidth-before)>2) requestAnimationFrame(()=>renderMap()); }
   wireZoom(); hdUpdate(); spotsUpdate(ik, m); timelineMark(tc);
 }
