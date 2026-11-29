@@ -560,6 +560,7 @@ body .tabs{max-width:948px;margin-left:auto;margin-right:auto}
 .tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px;margin-top:6px}
 .tip{padding:8px 10px;border-radius:10px;background:#0d1748;border:1px solid var(--line);cursor:pointer;font-size:13px}
 .tip b{display:block;font-weight:700}
+.tip small b{display:inline;color:#fff}
 .tip small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .tip.on{border-color:#ffd84a;background:rgba(255,216,74,.12)}
 .tip:hover{border-color:#2fb6ff}
@@ -1702,7 +1703,13 @@ function renderMap(exp){
     else { const i=+el.dataset.tip; tipSel=tipSel===i?null:i; tipRoute=false;
       if(tipSel!=null){ const d=dryFor(m,mmSel)[i]; stopPlay(); mmT=d.b; } }
     const y=scrollY; $("mmOut").innerHTML=""; renderMap(); scrollTo(0,y);
-    if(tipSel!=null||tipRoute){ const wrap=$("mmWrap"); if(wrap){ const r=wrap.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.5) wrap.scrollIntoView({behavior:"smooth",block:"start"}); } } });
+    if(tipSel!=null||tipRoute){ const wrap=$("mmWrap"); if(wrap){ const r=wrap.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.5) wrap.scrollIntoView({behavior:"smooth",block:"start"}); }
+      // jump to it: zoom the map onto the stretch and its detour, or onto the suggested route
+      let pts=[];
+      if(tipSel!=null){ const d=dryFor(m,mmSel)[tipSel]; if(d){ pts=d.seg.map(q=>[q[1],q[2]]); if(d.best) pts.push(d.best.entry,d.best.exit,...d.best.stops.map(c=>[c.x,c.y])); } }
+      else { const l=landingOf(m); if(l){ const [lx,ly]=toPx(l[1],l[2]); pts=[[lx,ly],...suggestRoute(lx,ly).stops.map(c=>[c.x,c.y])]; } }
+      requestAnimationFrame(()=>zoomToPts(pts)); }
+    else setZoom(1); });
   if($("mmCmp")) $("mmCmp").onclick=()=>{ if(cmpMatch()) cmpFile=null; else { const o=mm.matches[mmSel+1]||mm.matches[mmSel-1]; cmpFile=o?o.file:null; } $("mmOut").innerHTML=""; renderMap(); };
   if($("mmCmpPick")) $("mmCmpPick").onchange=e=>{ cmpFile=e.target.value; $("mmOut").innerHTML=""; renderMap(); };
   if($("mmNote")){ const ta=$("mmNote"), fit=()=>{ ta.style.height="auto"; ta.style.height=ta.scrollHeight+"px"; }; fit();
@@ -1833,6 +1840,17 @@ function setZoom(z, cx, cy){
   if(!setZoom._raf) setZoom._raf=requestAnimationFrame(()=>{ setZoom._raf=0; renderMap(); }); // resize icons for the new zoom
   wrap.scrollLeft=inner.offsetLeft+fx*inner.clientWidth-(cx-r.left); wrap.scrollTop=inner.offsetTop+fy*inner.clientHeight-(cy-r.top);
   hdUpdate();
+}
+// zoom and scroll the map so these map-pixel points fill the view (with some room around them)
+function zoomToPts(pts){
+  const wrap=$("mmWrap"), inner=$("mmInner"); if(!wrap||!inner||!pts.length) return;
+  const x0=Math.min(...pts.map(p=>p[0])), x1=Math.max(...pts.map(p=>p[0])), y0=Math.min(...pts.map(p=>p[1])), y1=Math.max(...pts.map(p=>p[1]));
+  const pad=45, bw=Math.max(80,x1-x0+2*pad), bh=Math.max(80,y1-y0+2*pad), px=mapFitW()/MAPW; // screen px per map px at zoom 1
+  const z=Math.max(1,Math.min(wrap.clientWidth/(bw*px), wrap.clientHeight/(bh*px)));
+  setZoom(z);
+  const cx=(x0+x1)/2, cy=(y0+y1)/2;
+  wrap.scrollLeft=inner.offsetLeft+cx/MAPW*inner.clientWidth-wrap.clientWidth/2; wrap.scrollTop=inner.offsetTop+cy/MAPH*inner.clientHeight-wrap.clientHeight/2;
+  hdUpdate(); requestAnimationFrame(()=>renderMap());
 }
 function wireZoom(){
   const wrap=$("mmWrap"); if(!wrap||wrap._zoomWired) return; wrap._zoomWired=true;
