@@ -1441,7 +1441,9 @@ let mmFavOnly=false; let FAVS=new Set(); try{ FAVS=new Set(JSON.parse(localStora
 function isFav(file){ return !!file&&FAVS.has(file); }
 function toggleFav(file){ if(!file) return; FAVS.has(file)?FAVS.delete(file):FAVS.add(file); try{ localStorage.setItem("fnFavs",JSON.stringify([...FAVS])); }catch(e){} }
 let tipSel=null, tipRoute=false; // route tips on the Match Map: a dry stretch (index) or the suggested route
-let mmElims=true, mmDowns=true; const mmKeys=true; try{ mmElims=localStorage.getItem("fnMapElims")!=="0"; mmDowns=localStorage.getItem("fnMapDowns")!=="0"; }catch(e){}
+let mmElims=true, mmDowns=true; let mmKeys=true, mmOpened=true, mmTre=true, mmMoves=true, mmCars=true, mmLand=true, mmBus=true;
+try{ const g=k=>localStorage.getItem(k)!=="0"; mmKeys=g("fnMapKeys"); mmOpened=g("fnMapOpened"); mmTre=g("fnMapTre"); mmMoves=g("fnMapMoves"); mmCars=g("fnMapCars"); mmLand=g("fnMapLand"); mmBus=g("fnMapBus"); }catch(e){}
+ try{ mmElims=localStorage.getItem("fnMapElims")!=="0"; mmDowns=localStorage.getItem("fnMapDowns")!=="0"; }catch(e){}
 // what you (and your squad) wore that match, read from the replay by the PC app
 // ---- squad chest estimate: chest spots a teammate spent a moment right next to (on foot) ----
 // tuned on your own matches: how many of the spots you lingered at were real chest opens
@@ -1564,6 +1566,7 @@ function rebootsSvg(list, tc, t0, size, marks){
   return (list||[]).filter(v=>v[0]<=tc&&v[0]>=t0-1).map(v=>{ const [x,y]=toPx(v[1],v[2]); marks.push([x,y,"reboot",rebootText(v),v[0]]); return mark(x,y,"reboot",v[5]?size:size*.8); }).join("");
 }
 function movesSvg(list, tc, t0, who, size, marks){
+  if(!mmMoves) return "";
   return (list||[]).filter(v=>v[0]<=tc&&v[0]>=t0-1&&MOVE[v[3]]&&v[3]!=="shockwave").map(v=>{ /* shockwaves: just the line colour */ const [x,y]=toPx(v[1],v[2]), M=MOVE[v[3]];
     marks.push([x,y,M[0],who+M[2],v[0]]); return mark(x,y,M[0],size); }).join("");
 }
@@ -1669,13 +1672,13 @@ function renderMap(exp){
   const land=landingOf(m);
   const pin=(x,y,txt,bg,sz=13)=>`<g transform="translate(${x},${y}) scale(${IS*.68})"><circle r="${sz}" fill="${bg}" stroke="#000" stroke-width="2.5"/><text y="${sz*.38}" text-anchor="middle" font-size="${sz*1.05}" font-weight="800" fill="#fff" font-family="Inter,sans-serif">${txt}</text></g>`;
   const KIND=[{f:"#ffcf2e",s:"#5a3a00",h:5},{f:"#5fd35a",s:"#174d14",h:3.6},{f:"#b9c0d0",s:"#3a3f4d",h:3.2}];
-  const chests=(m.chests||[]).filter(c=>c[0]<=tc).map(c=>{ const [x,y]=toPx(c[1],c[2]); const kd=c[4]??0, K=KIND[kd]||KIND[0], h=K.h*ik*1.15;
+  const chests=(mmOpened?(m.chests||[]):[]).filter(c=>c[0]<=tc).map(c=>{ const [x,y]=toPx(c[1],c[2]); const kd=c[4]??0, K=KIND[kd]||KIND[0], h=K.h*ik*1.15;
     marks.push([x,y,["chest","ammo","other"][kd]||"chest",kd===0?"Chest":kd===1?"Ammo box":"Other container",c[0]]);
     if(kd===0) return `<g transform="translate(${x},${y})"><rect x="${-h}" y="${-h*.8}" width="${2*h}" height="${1.6*h}" rx="${h*.25}" fill="${K.f}" stroke="#000" stroke-width="${h*.22}"/><line x1="${-h}" x2="${h}" y1="${-h*.15}" y2="${-h*.15}" stroke="${K.s}" stroke-width="${h*.16}"/><rect x="${-h*.22}" y="${-h*.38}" width="${h*.44}" height="${h*.5}" fill="${K.s}"/></g>`;
     return `<rect x="${x-h}" y="${y-h}" width="${2*h}" height="${2*h}" rx="${h*.3}" fill="${K.f}" stroke="#000" stroke-width="${h*.22}"/>`; }).join("");
   // battle bus (newer ReplayPaths files): blue chevrons across the island along the flight heading
   let busSvg="";
-  if(m.bus){ const [bx,by,yaw]=m.bus, rad=yaw*Math.PI/180, far=400000;
+  if(m.bus&&mmBus){ const [bx,by,yaw]=m.bus, rad=yaw*Math.PI/180, far=400000;
     const A=toPx(bx,by), B=toPx(bx+Math.cos(rad)*far, by+Math.sin(rad)*far), L=Math.hypot(B[0]-A[0],B[1]-A[1]), ux=(B[0]-A[0])/L, uy=(B[1]-A[1])/L;
     const step=26*k, wv=7*k; let ch="";
     for(let d=0; d<L; d+=step){ const cx=A[0]+ux*d, cy=A[1]+uy*d; if(cx<-50||cy<-50||cx>MAPW+50||cy>MAPH+50){ if(d>MAPW*2) break; else continue; }
@@ -1686,15 +1689,15 @@ function renderMap(exp){
     +(mmKeys?(m.keys||[]):[]).filter(e=>e[0]<=tc).map(e=>{ const [x,y]=toPx(e[1],e[2]); marks.push([x,y,"key",/^WID_|^B_/.test(e[3]||"")?"Key":(e[3]||"Key"),e[0]]); return mark(x,y,"key",IS); }).join("");
   const won=m.placement===1;
   const end=(m.death&&m.death[0]<=tc)?(()=>{const [x,y]=toPx(m.death[1],m.death[2]); marks.push([x,y,"death","Eliminated",m.death[0]]); return pin(x,y,"☠","#111",14);})():(won&&tc>=tEnd&&here?(marks.push([here[0],here[1],"win","Victory Royale",tEnd]),pin(here[0],here[1],"👑","#d49a00",15)):"");
-  const treSvg=(m.treasures||[]).filter(t=>t[0]<=tc).map(t=>{ const [x,y]=toPx(t[1],t[2]); marks.push([x,y,"treasure",`${t[4]?"Pirate token":"Treasure"}: ${t[3]}`,t[0]]); return mark(x,y,"treasure",IS*1.1); }).join("");
+  const treSvg=(mmTre?(m.treasures||[]):[]).filter(t=>t[0]<=tc).map(t=>{ const [x,y]=toPx(t[1],t[2]); marks.push([x,y,"treasure",`${t[4]?"Pirate token":"Treasure"}: ${t[3]}`,t[0]]); return mark(x,y,"treasure",IS*1.1); }).join("");
   // where you jumped from the bus, and where you got in / out of vehicles
   let extraSvg="";
   if(!mmHidden.has("me")){ const jp=m.path.find(p=>p[4]===1);
-    if(jp&&jp[0]<=tc){ const [x,y]=toPx(jp[1],jp[2]); marks.push([x,y,"jump","Jumped from the bus",jp[0]]); extraSvg+=mark(x,y,"jump",IS*.9); }
-    for(let i=1;i<m.path.length;i++){ const a=m.path[i-1], b=m.path[i]; if(b[0]>tc) break;
+    if(mmLand&&jp&&jp[0]<=tc){ const [x,y]=toPx(jp[1],jp[2]); marks.push([x,y,"jump","Jumped from the bus",jp[0]]); extraSvg+=mark(x,y,"jump",IS*.9); }
+    for(let i=1;mmCars&&i<m.path.length;i++){ const a=m.path[i-1], b=m.path[i]; if(b[0]>tc) break;
       if((a[4]===3)!==(b[4]===3)){ const p=b[4]===3?b:a, [x,y]=toPx(p[1],p[2]), inV=b[4]===3; marks.push([x,y,"car",inV?"Got in a vehicle":"Got out of a vehicle",b[0]]); extraSvg+=mark(x,y,"car",IS*.8); } }
     extraSvg+=movesSvg(m.moves, tc, t0, "", IS*.85, marks)+emotesSvg(m.emotes, tc, t0, "", IS*.8, marks)+rebootsSvg(m.reboots, tc, t0, IS*.95, marks); }
-  const landPin=land&&land[0]<=tc?(()=>{const [x,y]=toPx(land[1],land[2]); marks.push([x,y,"land","Landed",land[0]]); return mark(x,y,"land",IS);})():"";
+  const landPin=mmLand&&land&&land[0]<=tc?(()=>{const [x,y]=toPx(land[1],land[2]); marks.push([x,y,"land","Landed",land[0]]); return mark(x,y,"land",IS);})():"";
   if(!exp) mmHere=here;
   const me=here&&tc<tEnd?`<circle cx="${here[0]}" cy="${here[1]}" r="${5*k}" fill="#fff" stroke="#000" stroke-width="${2*k}"/>`:"";
   // sanity check: where does this match's path land on the image?
@@ -1715,13 +1718,13 @@ function renderMap(exp){
     const pl=pts.map(q=>q.map(v=>v.toFixed(1)).join(",")).join(" ");
     squadSvg+=`<polyline points="${pl}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="${lw*.8*1.7}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pl}" fill="none" stroke="${col}" stroke-width="${lw*.8}" stroke-linejoin="round" stroke-linecap="round" stroke-opacity=".95"/>`;
     const name=String(p.player||"Teammate").replace(/[<&>"]/g,"");
-    if(inclSquad) (p.chests||[]).filter(c=>c[0]<=tc&&c[0]>=t0).forEach(c=>{ const [x,y]=toPx(c[1],c[2]), kd=c[4]??0, h=(KIND[kd]||KIND[0]).h*ik*.95;
+    if(inclSquad&&mmOpened) (p.chests||[]).filter(c=>c[0]<=tc&&c[0]>=t0).forEach(c=>{ const [x,y]=toPx(c[1],c[2]), kd=c[4]??0, h=(KIND[kd]||KIND[0]).h*ik*.95;
       marks.push([x,y,"sqchest",`${name}: ${kd===0?"Chest":kd===1?"Ammo box":"Other container"}`,c[0]]);
       squadSvg+=`<rect x="${(x-h).toFixed(1)}" y="${(y-h*.8).toFixed(1)}" width="${(2*h).toFixed(1)}" height="${(1.6*h).toFixed(1)}" rx="${(h*.25).toFixed(1)}" fill="${(KIND[kd]||KIND[0]).f}" stroke="${col}" stroke-width="${(h*.3).toFixed(2)}"/>`; });
     if(useEst()&&!exp){ const e=mateEstimate(m,p); e.spots.forEach(si=>{ const [x,y]=SPOT_ALL[si], r=5.5*ik;
       marks.push([x,y,"sqest",`${name}: probably opened (estimate)`,null]);
       squadSvg+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${(1.4*ik).toFixed(2)}" stroke-dasharray="${(2*ik).toFixed(1)} ${(1.5*ik).toFixed(1)}"/>`; }); }
-    (p.treasures||[]).filter(t=>t[0]<=tc).forEach(t=>{ const [x,y]=toPx(t[1],t[2]); marks.push([x,y,"treasure",`${name}: ${t[3]}`,t[0]]); squadSvg+=mark(x,y,"treasure",IS*.95); });
+    (mmTre?(p.treasures||[]):[]).filter(t=>t[0]<=tc).forEach(t=>{ const [x,y]=toPx(t[1],t[2]); marks.push([x,y,"treasure",`${name}: ${t[3]}`,t[0]]); squadSvg+=mark(x,y,"treasure",IS*.95); });
     squadSvg+=movesSvg(p.moves, tc, t0, name+": ", IS*.7, marks)+emotesSvg(p.emotes, tc, t0, name+": ", IS*.65, marks);
     const dead=p.death&&p.death[0]<=tc, last=pts[pts.length-1];
     if(dead){ const [dx,dy]=toPx(p.death[1],p.death[2]); marks.push([dx,dy,"sqdeath",`${name} eliminated`,p.death[0]]);
@@ -1760,7 +1763,7 @@ function renderMap(exp){
     <div class="mmctl"><button class="mmbtn" id="mmPlay">▶</button><input type="range" id="mmRange" min="${t0}" max="${tEnd}" step="0.5" value="${tc}"><span class="tm" id="mmTime">${mmClock(tc-t0)} / ${mmClock(tEnd-t0)}</span>
       <select id="mmSpeed" class="mmspd" title="Playback speed">${[1,2,5,10,20,30,60,120].map(v=>`<option value="${v}" ${v===mmSpeed?"selected":""}>${v}×</option>`).join("")}</select>
       <button class="mmbtn ${mmFollow?"on":""}" id="mmFollow" title="Keep the map centered on you while it plays (when zoomed in)">🎯 Follow</button></div>
-    <div class="mmctl mmtog"><div class="mmgrp"><span class="mmgl">Map icons</span><div class="mmgb"><button class="mmbtn ${mapShowChests?"on":""}" id="mmChests">📦 Chests</button><button class="mmbtn ${mmAmmo?"on":""}" id="mmAmmo">🟩 Ammo boxes</button><button class="mmbtn ${mmPlaces?"on":""}" id="mmPlaces">🏷️ Names</button><button class="mmbtn ${mmStorm?"on":""}" id="mmStorm">🌀 Storm</button></div></div><div class="mmgrp"><span class="mmgl">Along your path</span><div class="mmgb"><button class="mmbtn ${mmElims?"on":""}" id="mmElims">✕ Elims</button><button class="mmbtn ${mmDowns?"on":""}" id="mmDowns">▾ Downs</button><button class="mmbtn ${mmEmotes?"on":""}" id="mmEmotes" title="Where you (and your squad) emoted">💃 Emotes</button><button class="mmbtn ${mmReboots?"on":""}" id="mmReboots" title="Where someone in your squad got rebooted">♻️ Reboots</button>${(m.squad||[]).some(p=>p.chests&&p.chests.length)||mmCcMatch(m)?.mateChests?`<button class="mmbtn ${inclSquad?"on":""}" id="mmSqCh">👥 Squad Chests</button>`:""}${inclSquad&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<button class="mmbtn ${inclEst?"on":""}" id="mmSqEst" title="Add a guess from the chest spots your teammates stood next to">◌ Squad estimates</button>`:""}</div></div><div class="mmgrp"><span class="mmgl">View</span><div class="mmgb"><button class="mmbtn ${mmSimple?"on":""}" id="mmSimple">🟥 Simple</button><button class="mmbtn" id="mmZoomReset">⤢ Fit</button><button class="mmbtn ${mmFs?"on":""}" id="mmFs" title="Full screen (Esc to leave)">⛶ ${mmFs?"Exit full screen":"Full screen"}</button></div></div><div class="mmgrp"><span class="mmgl">Save &amp; share</span><div class="mmgb"><button class="mmbtn" id="mmSave">💾 Save Image</button><button class="mmbtn" id="mmGif">🎞️ Save GIF</button><button class="mmbtn" id="mmShare" title="A tall picture for Discord or a phone story">📱 Share card</button></div></div><span class="note" style="margin:0">Scroll or pinch to zoom, drag to move</span></div></div>
+    <div class="mmctl mmtog"><div class="mmgrp"><span class="mmgl">Map icons</span><div class="mmgb"><button class="mmbtn ${mapShowChests?"on":""}" id="mmChests">📦 Chests</button><button class="mmbtn ${mmAmmo?"on":""}" id="mmAmmo">🟩 Ammo boxes</button><button class="mmbtn ${mmPlaces?"on":""}" id="mmPlaces">🏷️ Names</button></div></div><div class="mmgrp"><span class="mmgl">Along your path</span><div class="mmgb"><button class="mmbtn ${mmStorm?"on":""}" id="mmStorm">🌀 Storm</button><button class="mmbtn ${mmOpened?"on":""}" id="mmOpened" title="The chests and ammo boxes you opened">🧰 Opened chests</button><button class="mmbtn ${mmTre?"on":""}" id="mmTre" title="Treasures and pirate tokens you picked up">💰 Treasures</button>${(m.keys||[]).length?`<button class="mmbtn ${mmKeys?"on":""}" id="mmKeys" title="Where you picked up keys">🔑 Keys</button>`:""}<button class="mmbtn ${mmElims?"on":""}" id="mmElims">✕ Elims</button><button class="mmbtn ${mmDowns?"on":""}" id="mmDowns">▾ Downs</button><button class="mmbtn ${mmEmotes?"on":""}" id="mmEmotes" title="Where you (and your squad) emoted">💃 Emotes</button><button class="mmbtn ${mmReboots?"on":""}" id="mmReboots" title="Where someone in your squad got rebooted">♻️ Reboots</button><button class="mmbtn ${mmMoves?"on":""}" id="mmMoves" title="Zipline and launch pad icons">🪂 Ziplines &amp; pads</button><button class="mmbtn ${mmCars?"on":""}" id="mmCars" title="Where you got in and out of vehicles">🚗 Vehicles</button><button class="mmbtn ${mmLand?"on":""}" id="mmLand" title="Where you jumped from the bus and where you landed">🛬 Jump &amp; landing</button><button class="mmbtn ${mmBus?"on":""}" id="mmBus" title="The battle bus route">🚌 Bus route</button>${(m.squad||[]).some(p=>p.chests&&p.chests.length)||mmCcMatch(m)?.mateChests?`<button class="mmbtn ${inclSquad?"on":""}" id="mmSqCh">👥 Squad Chests</button>`:""}${inclSquad&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<button class="mmbtn ${inclEst?"on":""}" id="mmSqEst" title="Add a guess from the chest spots your teammates stood next to">◌ Squad estimates</button>`:""}</div></div><div class="mmgrp"><span class="mmgl">View</span><div class="mmgb"><button class="mmbtn ${mmSimple?"on":""}" id="mmSimple">🟥 Simple</button><button class="mmbtn" id="mmZoomReset">⤢ Fit</button><button class="mmbtn ${mmFs?"on":""}" id="mmFs" title="Full screen (Esc to leave)">⛶ ${mmFs?"Exit full screen":"Full screen"}</button></div></div><div class="mmgrp"><span class="mmgl">Save &amp; share</span><div class="mmgb"><button class="mmbtn" id="mmSave">💾 Save Image</button><button class="mmbtn" id="mmGif">🎞️ Save GIF</button><button class="mmbtn" id="mmShare" title="A tall picture for Discord or a phone story">📱 Share card</button></div></div><span class="note" style="margin:0">Scroll or pinch to zoom, drag to move</span></div></div>
   ${mmSide?`</div><div class="mmleft mmlb">`:""}
     <div class="mmleg">${PHASES.map(p=>`<span><i style="background:${p.c}"></i>${p.n}</span>`).join("")}<span>⬇ landed</span>${mmMatch()&&mmMatch().bus?`<span style="color:#3ec5ff">››› bus</span>`:""}<span>🟨 chest</span><span style="color:#5fd35a">■ ammo box</span><span style="color:#b9c0d0">■ other</span><span style="color:#ff6b5e">✕ elim</span><span style="color:#ffa04d">▾ down</span><span style="color:#ffd84a">🔑 key</span><span>☠ / 👑 end</span><span style="color:#c58bff">◯ storm</span></div>
     ${timelineHTML(m)}
@@ -1804,7 +1807,7 @@ function renderMap(exp){
   $("mmPlaces").onclick=()=>{ mmPlaces=!mmPlaces; try{localStorage.setItem("fnMapPlaces",mmPlaces?"1":"0")}catch(e){} $("mmPlaces").classList.toggle("on",mmPlaces); spotsKey=""; renderMap(); };
   $("mmAmmo").onclick=()=>{ mmAmmo=!mmAmmo; try{localStorage.setItem("fnMapAmmo",mmAmmo?"1":"0")}catch(e){} $("mmAmmo").classList.toggle("on",mmAmmo); spotsKey=""; renderMap(); };
   $("mmZoomReset").onclick=()=>setZoom(1);
-  [["mmElims","fnMapElims",()=>mmElims=!mmElims],["mmDowns","fnMapDowns",()=>mmDowns=!mmDowns],["mmEmotes","fnMapEmotes",()=>mmEmotes=!mmEmotes],["mmReboots","fnMapReboots",()=>mmReboots=!mmReboots]].forEach(([id,key,flip])=>{
+  [["mmElims","fnMapElims",()=>mmElims=!mmElims],["mmDowns","fnMapDowns",()=>mmDowns=!mmDowns],["mmEmotes","fnMapEmotes",()=>mmEmotes=!mmEmotes],["mmReboots","fnMapReboots",()=>mmReboots=!mmReboots],["mmOpened","fnMapOpened",()=>mmOpened=!mmOpened],["mmTre","fnMapTre",()=>mmTre=!mmTre],["mmKeys","fnMapKeys",()=>mmKeys=!mmKeys],["mmMoves","fnMapMoves",()=>mmMoves=!mmMoves],["mmCars","fnMapCars",()=>mmCars=!mmCars],["mmLand","fnMapLand",()=>mmLand=!mmLand],["mmBus","fnMapBus",()=>mmBus=!mmBus]].forEach(([id,key,flip])=>{
     if($(id)) $(id).onclick=()=>{ const v=flip(); try{localStorage.setItem(key,v?"1":"0")}catch(e){} $(id).classList.toggle("on",v); renderMap(); }; });
   if($("mmSqCh")) $("mmSqCh").onclick=()=>setInclSquad(!inclSquad);
   if($("mmSqEst")) $("mmSqEst").onclick=()=>setInclEst(!inclEst);
