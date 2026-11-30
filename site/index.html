@@ -225,7 +225,7 @@ video{width:100%;border-radius:12px;background:#000;display:block;box-shadow:0 1
 .wrap{max-width:980px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .top h1{font-size:clamp(24px,5vw,38px);margin:0}
-.apptitle{font-size:clamp(26px,6vw,40px);margin:4px 0 12px;text-align:center}
+.apptitle{font-size:clamp(24px,4.5vw,36px);margin:0;text-align:left}
 .top .ph{margin:0;padding:8px 12px;gap:14px}
 .top .ph .t{font-size:18px}
 #view .stage{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -397,7 +397,6 @@ details.panel[open] summary{margin-bottom:12px}
 .ccbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 
 .fontbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-@media (max-width:560px){ .tabs .tlx{display:none} }
 .setsec{padding:6px 0 10px;border-bottom:1px solid rgba(255,255,255,.07)}
 .setsec:last-child{border-bottom:none}
 .setrow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;font-size:15px}
@@ -445,7 +444,6 @@ body.mmwide[data-tab="match-map"] .mm > .note.noapp{display:none!important}
 body.mmwide[data-tab="match-map"] .mm > .row.noapp{justify-content:flex-start;align-items:center;margin:0 0 10px!important;gap:8px!important}
 body.mmwide[data-tab="match-map"] .mm > .row.noapp .calcbtn{flex:0 0 auto!important;width:auto;margin:0;padding:6px 14px;font-size:14px;border-radius:9px;box-shadow:none}
 body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6px 12px}
-body.mmwide[data-tab="match-map"] .tabs{margin-bottom:10px}
 .mmgrid .mmpick .mmsel{flex:1 1 100%;min-width:0;width:100%;max-width:100%}
 .mmgrid .mmright .mmctl{gap:5px}
 .mmgrid .mmright .mmbtn{padding:6px 10px;font-size:13px}
@@ -471,10 +469,17 @@ body.mmwide[data-tab="match-map"] .tabs{margin-bottom:10px}
 #mmWrap.dragging{cursor:grabbing}
 #mmInner img{pointer-events:none}
 
-.tabs{position:relative;z-index:20;display:grid;grid-template-columns:repeat(4,1fr) auto;gap:6px;margin:0 0 14px;padding:6px;border-radius:14px;
-  background:#0a1236ee;border:1px solid var(--line);backdrop-filter:blur(8px)}
-.tabs button{border:none;border-radius:10px;padding:10px 4px;background:transparent;color:#cfd8ff;cursor:pointer;
-  font-family:var(--fnf);font-size:clamp(14px,3.8vw,19px);letter-spacing:.02em;white-space:nowrap}
+/* header: menu button + title; the menu drops down with one entry per tab */
+.apphead{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.menuwrap{position:relative;flex:0 0 auto}
+.menubtn{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:#0a1236ee;color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.menubtn:hover,.menubtn[aria-expanded="true"]{border-color:#ffd84a;color:#ffd84a}
+.tabs{position:absolute;top:54px;left:0;z-index:60;display:none;flex-direction:column;gap:4px;min-width:230px;padding:6px;border-radius:14px;
+  background:#0a1236f5;border:1px solid var(--line);backdrop-filter:blur(8px);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.tabs.open{display:flex}
+.tabs button{border:none;border-radius:10px;padding:11px 14px;background:transparent;color:#cfd8ff;cursor:pointer;text-align:left;
+  font-family:var(--fnf);font-size:19px;letter-spacing:.02em;white-space:nowrap}
+.tabs button:hover{background:rgba(255,255,255,.07)}
 .tabs button.on{background:linear-gradient(180deg,#ffe98a,#ffc21a 55%,#e69a00);color:#3a1b00;box-shadow:0 3px 0 #9a5d00}
 .tabhide{display:none!important}
 
@@ -517,7 +522,6 @@ body.mmwide[data-tab="match-map"] .tabs{margin-bottom:10px}
 .lo b{font-size:15px}
 /* the Match Map gets most of the screen */
 body[data-tab="match-map"] .wrap{max-width:min(2400px,100%)}
-body .tabs{max-width:948px;margin-left:auto;margin-right:auto}
 /* recent replays: squad outfits */
 .ccm{cursor:pointer}
 .ccm:hover{border-color:#3ec5ff}
@@ -586,7 +590,7 @@ body .tabs{max-width:948px;margin-left:auto;margin-right:auto}
 .trt .trn{font-weight:700;font-size:14px;line-height:1.2}.trt .trs{font-size:12px;color:#ffe9a8}
 .trshare{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .trt .mmbtn{justify-content:center;margin-top:auto}
-@media (max-width:560px){ .tabs button{font-size:13px;padding:10px 2px} .trtop .v{font-size:22px} }
+@media (max-width:560px){ .trtop .v{font-size:22px} }
 .tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px;margin-top:6px}
 .tip{padding:8px 10px;border-radius:10px;background:#0d1748;border:1px solid var(--line);cursor:pointer;font-size:13px}
 .tip b{display:block;font-weight:700}
@@ -606,14 +610,17 @@ body .tabs{max-width:948px;margin-left:auto;margin-right:auto}
 </head>
 <body>
 <div class="wrap">
-  <h1 class="apptitle">Treasure Hunters <span>Companion</span></h1>
+  <header class="apphead" data-sec="all">
+  <div class="menuwrap"><button class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" title="Menu">☰</button>
   <nav class="tabs" id="tabs">
     <button data-tab="real-chests" class="on">📊 Chests</button>
     <button data-tab="match-map">🗺️ Match Map</button>
     <button data-tab="tracker">🏆 Tracker</button>
     <button data-tab="simulator">🎁 Simulator</button>
-    <button data-tab="settings" title="Settings" style="padding-left:14px;padding-right:14px">⚙️<span class="tlx"> Settings</span></button>
-  </nav>
+    <button data-tab="settings">⚙️ Settings</button>
+  </nav></div>
+  <h1 class="apptitle">Treasure Hunters <span>Companion</span></h1>
+  </header>
 
   <div class="top">
     <div class="ph" id="ph">
@@ -2409,6 +2416,12 @@ setTimeout(()=>{
     window.scrollTo({top:0});
   }
   window.showTab=show;
+  // ☰ menu
+  const menu=$("tabs"), mb=$("menuBtn"), setMenu=v=>{ menu.classList.toggle("open",v); mb.setAttribute("aria-expanded",v?"true":"false"); };
+  mb.onclick=e=>{ e.stopPropagation(); setMenu(!menu.classList.contains("open")); };
+  menu.addEventListener("click",e=>{ if(e.target.closest("button")) setMenu(false); });
+  document.addEventListener("pointerdown",e=>{ if(menu.classList.contains("open")&&!e.target.closest(".menuwrap")) setMenu(false); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&menu.classList.contains("open")) setMenu(false); });
   $("tabs").addEventListener("click",e=>{ const b=e.target.closest("button[data-tab]"); if(b) show(b.dataset.tab,true); });
   window.addEventListener("hashchange",()=>show(location.hash.slice(1),false));
   let start=location.hash.slice(1); if(!start){ try{ start=localStorage.getItem("fnTab")||""; }catch(e){} }
