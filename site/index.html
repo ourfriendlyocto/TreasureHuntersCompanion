@@ -592,6 +592,10 @@ body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6p
 .trt.own{border-color:#2fd3a0;background:rgba(47,211,160,.08)}
 .trt .trp .pic{width:100%;height:120px;border-radius:8px;object-fit:cover;display:block}.trt .trp .pic.contain{object-fit:contain;background:#0b1640}
 .trt .trn{font-weight:700;font-size:14px;line-height:1.2}.trt .trs{font-size:12px;color:#ffe9a8}
+.unkl{display:grid;gap:6px;margin-top:8px}
+.unk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#0d1748;border:1px solid var(--line)}
+.unk span{color:var(--muted);font-size:13px;flex:1 1 160px}
+.unk select{flex:0 1 300px}
 .trshare{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .trt .mmbtn{justify-content:center;margin-top:auto}
 @media (max-width:560px){ .trtop .v{font-size:22px} }
@@ -2149,7 +2153,7 @@ function personalRecords(ms){
   const add=(key,icon,label,b,show,file,when)=>{ if(b&&b.v>0) R.push({key,icon,label,v:b.v,show:show(b.v),file:file(b.m),when:when(b.m)}); };
   const ccw=m=>m.t?new Date(m.t):null;
   add("chests","📦","Most chests in a match",best(ms,m=>m.chests),v=>v,m=>m.file,ccw);
-  add("tre","🏆","Most treasures in a match",best(ms,m=>m.tre.length),v=>v,m=>m.file,ccw);
+  add("tre","🏆","Most treasures in a match",best(ms,m=>findsOf(m).filter(f=>classifyFind(f).kind!=="gizmo").length),v=>v,m=>m.file,ccw);
   add("elims","✕","Most elims in a match",best(ms,m=>m.elims),v=>v,m=>m.file,ccw);
   const wins=ms.filter(m=>m.place===1).length; if(wins) R.push({key:"wins",icon:"👑",label:"Victory Royales",v:wins,show:wins});
   const days={}; ms.forEach(m=>{ if(!m.t) return; const d=new Date(m.t).toDateString(); days[d]=(days[d]||0)+m.chests; });
@@ -2171,22 +2175,53 @@ function recordsHTML(ms){
 }
 
 // ---- treasure tracker tab ----
+// ---- what each treasure find really is ----
+// golden chest prizes come as ids like dpid_item21; the first four are known, the rest you can identify on the Tracker
+let PRIZE_MAP={}; try{ PRIZE_MAP=JSON.parse(localStorage.getItem("fnPrizeMap")||"{}"); }catch(e){}
+const PRIZE_DEF={dpid_item1:"backbling0", dpid_item2:"loading0", dpid_item3:"vehicle0", dpid_item4:"jam0"};
+const GZ_ALIAS=[[/lucky ?locator/i,0],[/golden ?firework|flameceleb/i,1],[/portable ?extractor|relicextractor/i,2],[/extraction ?accelerat|smugglerextraction/i,3],[/(sprite|spirit) ?locator|relicfinder/i,4]];
+const tnorm=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const findsOf=m=>m.finds||(m.tre||[]).map(n=>({n}));
+function prizeKey(f){ const x=String(f.id||"")+" "+String(f.n||""); const mm_=x.match(/dpid_item\d+/i); return mm_?mm_[0].toLowerCase():null; }
+function mapTo(v){ if(v==="pirate") return {kind:"pirate"}; if(/^gz:/.test(v)) return {kind:"gizmo",g:+v.slice(3)}; const mm_=String(v).match(/^([a-z]+)(\d+)$/); if(mm_&&VARS[mm_[1]]) return {kind:"item",id:mm_[1],k:+mm_[2]}; return null; }
+function classifyFind(f){
+  const pk=prizeKey(f), mapped=pk&&(PRIZE_MAP[pk]||PRIZE_DEF[pk]);
+  if(mapped){ const c=mapTo(mapped); if(c) return {...c, pk}; }
+  if(f.pirate||/pirate[ _-]*shop|tienda pirata|acceso pirata/i.test(f.n||"")) return {kind:"pirate", pk};
+  for(const [re,i] of GZ_ALIAS) if(re.test(f.n||"")) return {kind:"gizmo", g:i, pk};
+  if(!pk&&/gizmo|artilugio/i.test(f.n||"")) return {kind:"gizmo", g:-1};
+  const nn=tnorm((f.n||"").replace(/\(.*?\)|\?/g,""));
+  if(nn) for(const id of Object.keys(CAT)) for(let k=0;k<VARS[id].length;k++){ const a=tnorm(VARS[id][k].name); if(nn===a||nn.includes(a)||(a.includes(nn)&&nn.length>6)) return {kind:"item",id,k,pk}; }
+  return {kind:"unknown", key:pk||f.n||"?", pk};
+}
+function findLabel(c){ return c.kind==="item"?VARS[c.id][c.k].name: c.kind==="pirate"?"Pirate Shop Access": c.kind==="gizmo"?(c.g>=0?GIZMOS[c.g].name:"Treasure gizmo (unknown which)"): `Unidentified treasure (${String(c.key).replace(/^dpid_item/i,"#")})`; }
+// counts: {treasures:{label:n}, gizmos:{label:n}}
+function treasureCounts(ms){ const T={}, G={}; ms.forEach(m=>findsOf(m).forEach(f=>{ const c=classifyFind(f), l=findLabel(c); (c.kind==="gizmo"?G:T)[l]=((c.kind==="gizmo"?G:T)[l]||0)+1; })); return {T,G}; }
+
 function renderTracker(){
   const out=$("trOut"); if(!out) return;
   const norm=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-  const finds=[]; (cc?cc.matches:[]).forEach(m=>(m.tre||[]).forEach(n=>finds.push({n, nn:norm(n), t:m.t, file:m.file, used:false})));
-  const hits=v=>{ const a=norm(v.name), b=norm(v.short||""); return finds.filter(f=>{ const ok=f.nn&&(f.nn===a||f.nn.includes(a)||(a.includes(f.nn)&&f.nn.length>6)||(b&&b.length>5&&f.nn.includes(b))); if(ok) f.used=true; return ok; }); };
+  const finds=[]; (cc?cc.matches:[]).forEach(m=>findsOf(m).forEach(f=>{ const c=classifyFind(f); finds.push({n:f.n, nn:norm(f.n), t:m.t, file:m.file, c, used:false}); }));
+  const hitsIK=(id,k)=>finds.filter(f=>f.c.kind==="item"&&f.c.id===id&&f.c.k===k);
   let own=0, found=0, total=0;
-  const cats=Object.keys(CAT).map(id=>{ const tiles=VARS[id].map((v,k)=>{ total++; const h=hits(v), o=ownedV(id,k); if(o) own++; if(h.length) found++;
+  const cats=Object.keys(CAT).map(id=>{ const tiles=VARS[id].map((v,k)=>{ total++; const h=hitsIK(id,k), o=ownedV(id,k); if(o) own++; if(h.length) found++;
       const first=h.map(f=>f.t).filter(Boolean).sort()[0];
       return `<div class="trt ${o?"own":""}"><div class="trp">${vpic(v)}</div><div class="trn">${esc(v.name)}</div>
         <div class="trs">${h.length?`🎉 Found ×${h.length}${first?` · first ${new Date(first).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:""}`:`<span style="opacity:.6">Not found in your games yet</span>`}</div>
         <button class="mmbtn ${o?"on":""}" data-tro="${id}:${k}">${o?"✓ Owned":"Mark owned"}</button></div>`; }).join("");
     const co=VARS[id].filter((_,k)=>ownedV(id,k)).length;
     return `<div class="lbl" style="margin-top:14px">${CAT[id]} <span style="text-transform:none;letter-spacing:0;font-weight:500">· ${co}/${VARS[id].length} owned</span></div><div class="trg">${tiles}</div>`; }).join("");
-  const pirM=(cc?cc.matches:[]).filter(m=>m.pirate), pir=pirM.length, pirFirst=pirM.map(m=>m.t).filter(Boolean).sort()[0], PI=ITEMS.find(i=>i.id==="pirate");
-  const totalFinds=finds.length;
-  const other={}; finds.filter(f=>!f.used&&!/pirate|pirata/i.test(f.n)).forEach(f=>other[f.n]=(other[f.n]||0)+1);
+  const pirF=finds.filter(f=>f.c.kind==="pirate"), pir=pirF.length, pirFirst=pirF.map(f=>f.t).filter(Boolean).sort()[0], PI=ITEMS.find(i=>i.id==="pirate");
+  const totalFinds=finds.filter(f=>f.c.kind!=="gizmo").length;
+  // gizmos, each on its own
+  const gz=GIZMOS.map((g,i)=>({g,i,f:finds.filter(f=>f.c.kind==="gizmo"&&f.c.g===i)})), gzAny=finds.filter(f=>f.c.kind==="gizmo"&&f.c.g<0);
+  // golden chest prizes we can't name yet: you pick what they are
+  const unk={}; finds.filter(f=>f.c.kind==="unknown").forEach(f=>{ const k=f.c.key; (unk[k]=unk[k]||[]).push(f); });
+  // already named ones stay listed so a wrong guess can be fixed
+  const mappedIds=[...new Set(finds.map(f=>f.c.pk).filter(k=>k&&(PRIZE_MAP[k]||PRIZE_DEF[k])))].sort((a,b)=>parseInt(a.replace(/\D/g,""))-parseInt(b.replace(/\D/g,"")));
+  const optList=sel=>`<option value="">What is it?</option>`+Object.keys(CAT).map(id=>`<optgroup label="${esc(CAT[id])}">${VARS[id].map((v,k)=>`<option value="${id}${k}" ${sel===id+k?"selected":""}>${esc(v.name)}</option>`).join("")}</optgroup>`).join("")
+    +`<optgroup label="Other"><option value="pirate" ${sel==="pirate"?"selected":""}>Pirate Shop Access</option>${GIZMOS.map((g,i)=>`<option value="gz:${i}" ${sel==="gz:"+i?"selected":""}>${esc(g.name)} (gizmo)</option>`).join("")}</optgroup>`;
+  const fday=t=>t?new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"";
   out.innerHTML=`<div class="trtop"><div><div class="k">Owned</div><div class="v">${own}<small>/${total}</small></div></div><div><div class="k">Found in your games</div><div class="v">${found}<small>/${total}</small></div></div><div><div class="k">Treasures found</div><div class="v">${totalFinds}</div></div></div>
     <div class="trbar"><i style="width:${(own/total*100).toFixed(1)}%"></i></div>
     <div class="note">Every Golden Week treasure. "Found" comes from your replays; "Owned" is shared with the simulator's One of each, so owned items drop out of its pool. ${cc?"":"Found counts show up once the app has read your replays (or you import your chests)."}</div>
@@ -2194,8 +2229,16 @@ function renderTracker(){
     ${cats}
     <div class="lbl" style="margin-top:14px">Item Shop Token</div><div class="trg"><div class="trt ${pir?"own":""}"><div class="trp">${pic(PI)}</div><div class="trn">${esc(PI.name)}</div>
       <div class="trs">${pir?`🏴‍☠️ Found ×${pir}${pirFirst?` · first ${new Date(pirFirst).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:""}`:`<span style="opacity:.6">Not found in your games yet</span>`}</div></div></div>
-    ${Object.keys(other).length?`<div class="lbl" style="margin-top:14px">Other treasures you found</div><div class="cctre">${Object.entries(other).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<span class="pz" style="--c:#ffd84a">${esc(n)} ×${c}</span>`).join("")}</div>`:""}`;
+    <div class="lbl" style="margin-top:14px">Gizmos <span style="text-transform:none;letter-spacing:0;font-weight:500">· ${gz.reduce((a,x)=>a+x.f.length,0)+gzAny.length} found</span></div>
+    <div class="trg">${gz.map(x=>`<div class="trt ${x.f.length?"own":""}"><div class="trp"><img class="pic contain" src="${x.g.img}" alt=""></div><div class="trn">${esc(x.g.name)}</div>
+      <div class="trs">${x.f.length?`Found ×${x.f.length} · first ${fday(x.f.map(f=>f.t).filter(Boolean).sort()[0])}`:`<span style="opacity:.6">Not found in your games yet</span>`}</div></div>`).join("")}
+      ${gzAny.length?`<div class="trt"><div class="trp"><div class="pic contain" style="display:grid;place-items:center;font-size:44px">⚙️</div></div><div class="trn">Treasure gizmo</div><div class="trs">×${gzAny.length} · the replay didn't say which one</div></div>`:""}</div>
+    ${Object.keys(unk).length||mappedIds.length?`<div class="lbl" style="margin-top:14px">Identify your treasures</div>
+      <div class="note" style="margin-top:2px">Your replays only give these golden chest treasures a number. Pick what each one is (check your locker for what you got around those dates) and it counts everywhere from then on.</div>
+      <div class="unkl">${[...Object.entries(unk).map(([k,fs])=>[k,fs,""]),...mappedIds.map(k=>[k,finds.filter(f=>f.c.pk===k),PRIZE_MAP[k]||PRIZE_DEF[k]])].map(([k,fs,sel])=>`<div class="unk"><b>${esc(String(k).replace(/^dpid_item/i,"Treasure #"))}</b><span>×${fs.length} · ${[...new Set(fs.map(f=>fday(f.t)).filter(Boolean))].join(", ")}</span><select class="hdsel" data-pk="${esc(k)}">${optList(sel)}</select></div>`).join("")}</div>`:""}`;
   $("trShare").onclick=()=>saveTrackerCard({own,found,total,pir,finds});
+  out.querySelectorAll("select[data-pk]").forEach(sel=>sel.onchange=()=>{ const k=sel.dataset.pk; if(sel.value) PRIZE_MAP[k]=sel.value; else delete PRIZE_MAP[k];
+    try{ localStorage.setItem("fnPrizeMap",JSON.stringify(PRIZE_MAP)); }catch(e){} renderTracker(); if(cc) renderCC(); });
   out.querySelectorAll("[data-tro]").forEach(b=>b.onclick=()=>{ const [id,k]=b.dataset.tro.split(":"), key=id+k;
     if(!uniqOn()){ $("uniq").checked=true; try{localStorage.setItem("fnChestUniq","1")}catch(_){} }
     if(state.ov[key]) delete state.ov[key]; else state.ov[key]=1; save(); renderOdds(); if(typeof calcNote==="function") calcNote(); renderTracker(); });
@@ -2216,14 +2259,14 @@ async function saveTrackerCard(T){
     const bx=60, bw=W-120; g.fillStyle="rgba(8,14,48,.8)"; g.beginPath(); g.roundRect(bx,200,bw,34,17); g.fill();
     const pg=g.createLinearGradient(bx,0,bx+bw,0); pg.addColorStop(0,"#ffd84a"); pg.addColorStop(1,"#ffb21a"); g.fillStyle=pg; g.beginPath(); g.roundRect(bx,200,Math.max(34,bw*T.own/T.total),34,17); g.fill();
     g.fillStyle="#fff"; g.font=`46px ${font}`; g.fillText(`${T.own} / ${T.total} OWNED`,W/2,292);
-    g.fillStyle="#9fb0ff"; g.font=`600 26px Inter, Arial, sans-serif`; g.fillText(`${T.found} of ${T.total} found in my games · ${T.finds.length} treasure${T.finds.length===1?"":"s"} found in all`,W/2,334);
+    g.fillStyle="#9fb0ff"; g.font=`600 26px Inter, Arial, sans-serif`; g.fillText(`${T.found} of ${T.total} found in my games · ${T.finds.filter(f=>f.c&&f.c.kind!=="gizmo").length} treasures + ${T.finds.filter(f=>f.c&&f.c.kind==="gizmo").length} gizmos found`,W/2,334);
     // the 25 items, one row per category
     const ts=184, gap=14, gx=(W-(5*ts+4*gap))/2; let y=380; const norm=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]/g,"");
     for(const id of Object.keys(CAT)){
       g.textAlign="left"; g.fillStyle="#cfd8ff"; g.font=`600 26px Inter, Arial, sans-serif`; g.fillText(CAT[id].toUpperCase(),gx,y+24);
       const co=VARS[id].filter((_,k)=>ownedV(id,k)).length; g.textAlign="right"; g.fillStyle="#ffd84a"; g.fillText(`${co}/${VARS[id].length}`,W-gx,y+24); y+=40;
       for(let k=0;k<VARS[id].length;k++){ const v=VARS[id][k], x=gx+k*(ts+gap), own=ownedV(id,k);
-        const a=norm(v.name), hit=T.finds.filter(f=>f.nn&&(f.nn===a||f.nn.includes(a)||(a.includes(f.nn)&&f.nn.length>6))).length;
+        const hit=T.finds.filter(f=>f.c&&f.c.kind==="item"&&f.c.id===id&&f.c.k===k).length;
         g.save(); g.beginPath(); g.roundRect(x,y,ts,ts,18); g.fillStyle="#0b1640"; g.fill(); g.clip();
         if(!own) g.filter="grayscale(1) brightness(.45)";
         try{ const im=await load(v.img); const r=v.fit==="contain"?Math.min(ts/im.width,ts/im.height)*.92:Math.max(ts/im.width,ts/im.height), w=im.width*r, h=im.height*r; g.drawImage(im,x+(ts-w)/2,y+(ts-h)/2,w,h); }catch(e){}
@@ -2457,6 +2500,7 @@ function ccFromJson(d){
   return ms.map(m=>({ file:m.ReplayFile||null, t:m.MatchStartUtc||m.AnalyzedAtUtc, mode:prettyMode(m.Playlist), player:m.PlayerName||"", id:m.EpicId||m.PlayerName||"",
     place:m.Placement??null, players:m.TotalPlayers??null, elims:m.Eliminations??null, chests:m.ChestsOpened||0, ammo:m.AmmoBoxesOpened||0,
     tre:(m.TreasureFinds||[]).map(f=>f.DisplayName||f.Item||f.PrizeId||"Treasure"), pirate:(m.TreasureFinds||[]).some(f=>f.IsPirateToken),
+    finds:(m.TreasureFinds||[]).map(f=>({n:f.DisplayName||f.Item||f.PrizeId||"Treasure", id:f.PrizeId||null, pirate:!!f.IsPirateToken})),
     mates:(m.Teammates||[]).map(t=>({name:t.Name, chests:t.ChestsSeen||0})), mateChests:(m.Teammates||[]).reduce((a,t)=>a+(t.ChestsSeen||0),0) }));
 }
 function ccFromCsv(txt){
@@ -2684,7 +2728,7 @@ function renderCC(){
   const avgMs=avgLast10?[...ms].sort((a,b)=>new Date(b.t)-new Date(a.t)).slice(0,10):ms;
   const total=ms.reduce((a,m)=>a+ccN(m),0), avg=avgMs.length?avgMs.reduce((a,m)=>a+ccN(m),0)/avgMs.length:0, best=ms.reduce((a,m)=>ccN(m)>ccN(a)?m:a,{chests:0});
   const anyMates=ms.some(m=>m.mates&&m.mates.length);
-  const tre={}; ms.forEach(m=>m.tre.forEach(n=>tre[n]=(tre[n]||0)+1));
+  const {T:tre, G:gzc}=treasureCounts(ms);
   const pirates=ms.filter(m=>m.pirate).length;
   const name=(ms[0]&&ms[0].player)||"";
   $("ccOut").innerHTML=`
@@ -2700,8 +2744,11 @@ function renderCC(){
     ${inclSquad?`<div class="note sqwarn">⚠️ Squad chests are counted the same way as yours, but only while your teammates were close enough to you for your replay to record them. ${inclEst?"To fill the gap, matches that have routes on the Match Map (the latest 60) also add an estimate from the chest spots your teammates stood next to, tuned on your own matches. Your own chests stay exact; the squad part is partly a guess.":"Squad estimates are off, so only chests your replay actually saw are added. Your own chests stay exact."}${anyMates?"":" These matches don't have squad data yet (read them with the PC app)."}</div>`:""}
     ${recordsHTML(ms)}
     ${ccDaysHTML(ms)}
-    <div class="lbl" style="margin-top:14px">Treasures found${pirates?` · 🏴‍☠️ Pirate token ×${pirates}`:""}</div>
-    <div class="cctre">${Object.keys(tre).length?Object.entries(tre).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<span class="pz" style="--c:#ffd84a">${n} ×${c}</span>`).join(""):`<span class="pz none">None yet</span>`}</div>
+    <div class="lbl" style="margin-top:14px">Treasures found</div>
+    <div class="cctre">${Object.keys(tre).length?Object.entries(tre).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<span class="pz" style="--c:${/^Unidentified/.test(n)?"#9fb0ff":"#ffd84a"}">${esc(n)} ×${c}</span>`).join(""):`<span class="pz none">None yet</span>`}</div>
+    ${Object.keys(tre).some(n=>/^Unidentified/.test(n))?`<div class="note" style="margin-top:4px">Unidentified ones can be named on the Tracker page.</div>`:""}
+    <div class="lbl" style="margin-top:10px">Gizmos found</div>
+    <div class="cctre">${Object.keys(gzc).length?Object.entries(gzc).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<span class="pz" style="--c:#9fe8ff">${esc(n)} ×${c}</span>`).join(""):`<span class="pz none">None yet</span>`}</div>
     <div class="ccbar"><button class="b1 again" id="ccUse" style="font-size:15px;padding:8px 14px">Use ${avg.toFixed(1)} chests/game in the calculator</button></div>
     </details>
     <details class="panel ccp" data-k="maps" ${ccOpen.maps!==false?"open":""}><summary>Your maps</summary>
@@ -2714,7 +2761,7 @@ function renderCC(){
       <div class="d">${m.file?`<span class="fav ${isFav(m.file)?"on":""}" data-fav="${m.file}" title="Favorite">${isFav(m.file)?"★":"☆"}</span> `:""}${ccWhen(m)}</div>
       <div class="c">${ccN(m)}<small>chests${inclSquad?(()=>{ const q=ccSquadPart(m); return q.est?` · ${m.chests} yours + ${q.seen} squad seen${q.est>q.seen?` + ~${q.est-q.seen} est.`:""}`:""; })():""}</small></div>
       <div class="m">${m.mode}${m.place?` · #${m.place}${m.players?` of ${m.players}`:""}`:""}${m.elims!=null?` · ${m.elims} elim${m.elims===1?"":"s"}`:""}${m.ammo?` · ${m.ammo} ammo boxes`:""}</div>
-      ${m.tre.length?`<div class="t">🏆 ${m.tre.join(", ")}</div>`:""}
+      ${m.tre.length?`<div class="t">🏆 ${findsOf(m).map(f=>esc(findLabel(classifyFind(f)))).join(", ")}</div>`:""}
       ${noteOf(m.file)?`<div class="nt">📝 ${esc(noteOf(m.file))}</div>`:""}
       ${ccSquadHTML(m)}
     </div>`).join("")}
