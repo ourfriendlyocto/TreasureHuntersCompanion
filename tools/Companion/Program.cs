@@ -59,8 +59,9 @@ foreach (var f in Directory.GetFiles(cacheDir, "*.json"))
     {
         if (JsonNode.Parse(File.ReadAllText(f)) is JsonObject o && o["file"]?.GetValue<string>() is string name)
         {
-            // saved by an older version: re-read it, unless Fortnite already deleted the replay (then keep what we have)
-            if ((int?)o["v"] == CacheVersion || !File.Exists(Path.Combine(demos, name))) entries[name] = o;
+            // saved by an older version: still shown right away, and re-read in the background (newest first)
+            // so the new features fill in; if Fortnite already deleted the replay, what we have is kept as is
+            entries[name] = o;
         }
     }
     catch { }
@@ -118,7 +119,7 @@ void Scan()
     var cutoff = DateTime.UtcNow.AddSeconds(-45); // a replay still being written (match in progress) waits
     var files = new DirectoryInfo(demos).GetFiles("*.replay")
         .Where(f => f.LastWriteTimeUtc < cutoff)
-        .Where(f => { lock (gate) return !entries.TryGetValue(f.Name, out var e) || (long?)e["size"] != f.Length || (long?)e["mtime"] != f.LastWriteTimeUtc.Ticks; })
+        .Where(f => { lock (gate) return !entries.TryGetValue(f.Name, out var e) || (int?)e["v"] != CacheVersion || (long?)e["size"] != f.Length || (long?)e["mtime"] != f.LastWriteTimeUtc.Ticks; })
         .OrderByDescending(f => f.LastWriteTimeUtc).ToList();
     if (files.Count == 0) return;
 
