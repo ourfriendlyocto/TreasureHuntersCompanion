@@ -35,6 +35,10 @@ var asm = Assembly.GetExecutingAssembly();
 var site = asm.GetManifestResourceNames().Where(n => n.StartsWith("site/") || n.StartsWith("site\\"))
     .ToDictionary(n => n.Substring(5).Replace('\\', '/'), n => n, StringComparer.OrdinalIgnoreCase);
 
+// ---------- updates: tidy up after one, and give the old copy a moment to close ----------
+Updater.CleanUp();
+if (args.Contains("--after-update")) for (var w = 0; w < 40 && await IsCompanion(FirstPort); w++) await Task.Delay(250);
+
 // ---------- start the local server (or hand over to an instance that's already running) ----------
 HttpListener? listener = null;
 var port = FirstPort;
@@ -256,6 +260,14 @@ void Handle(HttpListenerContext ctx)
             Send(res, Tiles.MaxZoom(home, path[12..]).ToString(), "text/plain"); return;
         }
         if (path == "api/focus") { Ui.Focus(); Send(res, "ok", "text/plain"); return; }
+        if (path == "api/version") { Send(res, Updater.Check(req.QueryString["force"] == "1").ToJsonString(), "application/json"); return; }
+        if (path == "api/update" && req.HttpMethod == "POST")
+        {
+            var (ok, msg) = Updater.Install(Log);
+            Send(res, new JsonObject { ["ok"] = ok, ["message"] = msg }.ToJsonString(), "application/json");
+            if (ok) Task.Run(async () => { await Task.Delay(600); Environment.Exit(0); });
+            return;
+        }
         if (path == "api/data")
         {
             long since = long.TryParse(req.QueryString["since"], out var s) ? s : -1;
@@ -473,6 +485,64 @@ static class Cos
 // ======================================================================================
 // The app window: the Companion page in its own window (Edge WebView2, built into Windows)
 // ======================================================================================
+// ---------- updates from GitHub releases ----------
+static class Updater
+{
+    const string Repo = "ourfriendlyocto/TreasureHuntersCompanion";
+    static JsonObject? _last; static DateTime _at;
+    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(5) };
+    static Updater() { Http.DefaultRequestHeaders.UserAgent.ParseAdd("TreasureHuntersCompanion"); }
+    static string Exe => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "TreasureHuntersCompanion.exe");
+    public static Version Current => Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0);
+    static Version? Parse(string? tag) => Version.TryParse((tag ?? "").Trim().TrimStart('v', 'V'), out var v) ? v : null;
+    static int Cmp(Version a, Version b) => new Version(a.Major, a.Minor, Math.Max(0, a.Build), Math.Max(0, a.Revision)).CompareTo(new Version(b.Major, b.Minor, Math.Max(0, b.Build), Math.Max(0, b.Revision)));
+
+    public static void CleanUp() { try { var old = Exe + ".old"; if (File.Exists(old)) File.Delete(old); } catch { } }
+
+    public static JsonObject Check(bool force)
+    {
+        lock (Http)
+        {
+            if (!force && _last != null && DateTime.UtcNow - _at < TimeSpan.FromMinutes(30)) return _last;
+            var cur = Current; var dev = cur.Major == 0 && cur.Minor == 0;
+            var o = new JsonObject { ["current"] = dev ? "test build" : $"v{cur.Major}.{cur.Minor}.{Math.Max(0, cur.Build)}" + (cur.Revision > 0 ? $".{cur.Revision}" : "") };
+            try
+            {
+                var j = JsonNode.Parse(Http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest").GetAwaiter().GetResult())!;
+                var tag = j["tag_name"]?.ToString(); var latest = Parse(tag);
+                var asset = (j["assets"] as JsonArray)?.FirstOrDefault(a => a?["name"]?.ToString().EndsWith(".exe", StringComparison.OrdinalIgnoreCase) == true);
+                o["latest"] = tag; o["url"] = j["html_url"]?.ToString(); o["notes"] = j["body"]?.ToString(); o["published"] = j["published_at"]?.ToString();
+                o["download"] = asset?["browser_download_url"]?.ToString(); o["size"] = asset?["size"]?.DeepClone();
+                o["update"] = latest != null && asset != null && (dev || Cmp(latest, cur) > 0);
+            }
+            catch (Exception e) { o["error"] = "Couldn't reach GitHub: " + e.Message; o["update"] = false; }
+            _last = o; _at = DateTime.UtcNow; return o;
+        }
+    }
+
+    // download the new exe, swap it in (a running exe can be renamed but not overwritten), start it, then this copy closes
+    public static (bool, string) Install(Action<string> log)
+    {
+        var info = Check(true);
+        if (info["update"]?.GetValue<bool>() != true || info["download"]?.ToString() is not string url) return (false, info["error"]?.ToString() ?? "You already have the newest version.");
+        var exe = Exe; var tmp = exe + ".new"; var old = exe + ".old";
+        try
+        {
+            log($"Downloading {info["latest"]}...");
+            using (var src = Http.GetStreamAsync(url).GetAwaiter().GetResult())
+            using (var dst = File.Create(tmp)) src.CopyTo(dst);
+            if (new FileInfo(tmp).Length < 1_000_000) throw new Exception("the download looks incomplete");
+            if (File.Exists(old)) File.Delete(old);
+            File.Move(exe, old);
+            try { File.Move(tmp, exe); } catch { File.Move(old, exe); throw; }
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "--after-update") { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! });
+            log($"Updated to {info["latest"]}, restarting.");
+            return (true, $"Updated to {info["latest"]}. Restarting...");
+        }
+        catch (Exception e) { try { File.Delete(tmp); } catch { } log($"Update failed: {e.Message}"); return (false, "Update failed: " + e.Message); }
+    }
+}
+
 static class Ui
 {
     static System.Windows.Forms.Form? _form;

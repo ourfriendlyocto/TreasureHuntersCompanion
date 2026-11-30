@@ -398,6 +398,7 @@ details.panel[open] summary{margin-bottom:12px}
 .fontbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .setsec{padding:6px 0 10px;border-bottom:1px solid rgba(255,255,255,.07)}
 .setsec:last-child{border-bottom:none}
+.updbar{position:fixed;right:14px;bottom:14px;z-index:10000;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:#152043;border:1px solid #2f4a8a;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:14px}
 .setrow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;font-size:15px}
 .setrow .sd{display:block;font-size:12px;color:var(--muted);margin-top:2px;max-width:560px}
 .setrow select{background:#0b1640;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:14px}
@@ -2416,6 +2417,29 @@ async function saveShareCard(){
 }
 
 // ---- Settings tab ----
+// ---- updates (PC app): checks GitHub for a newer release ----
+let updInfo=null, updMsg="", updBusy=false;
+function checkUpdate(force){
+  if(!IS_APP) return;
+  fetch("/api/version"+(force?"?force=1":"")).then(r=>r.json()).then(j=>{ updInfo=j; showUpdBar(); if($("setOut")&&$("setOut").offsetParent) renderSettings(); }).catch(()=>{});
+}
+function installUpdate(){
+  if(updBusy) return; updBusy=true; updMsg="Downloading the update…"; showUpdBar(); if($("setOut")) renderSettings();
+  fetch("/api/update",{method:"POST"}).then(r=>r.json()).then(j=>{ updMsg=j.message||""; if(!j.ok) updBusy=false; showUpdBar(); if($("setOut")) renderSettings();
+    if(j.ok) setTimeout(()=>location.reload(),7000); })
+    .catch(()=>{ updMsg="Restarting…"; showUpdBar(); setTimeout(()=>location.reload(),7000); });
+}
+function showUpdBar(){
+  let el=$("updBar");
+  const want=IS_APP&&updInfo&&updInfo.update&&!(()=>{ try{ return localStorage.getItem("fnUpdSkip")===updInfo.latest; }catch(e){ return false; } })();
+  if(!want&&!updBusy){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement("div"); el.id="updBar"; el.className="updbar"; document.body.appendChild(el); }
+  el.innerHTML=updBusy?`<span>${esc(updMsg)}</span>`:`<span>⬇️ <b>${esc(updInfo.latest)}</b> is out</span><button class="mmbtn on" id="updGo">Update now</button><button class="mmbtn" id="updNotes">What's new</button><button class="mmbtn" id="updLater" title="Hide until the next version">✕</button>`;
+  if($("updGo")) $("updGo").onclick=installUpdate;
+  if($("updNotes")) $("updNotes").onclick=()=>window.open(updInfo.url,"_blank");
+  if($("updLater")) $("updLater").onclick=()=>{ try{ localStorage.setItem("fnUpdSkip",updInfo.latest); }catch(e){} showUpdBar(); };
+}
+if(IS_APP){ setTimeout(()=>checkUpdate(false),3000); setInterval(()=>checkUpdate(false),6*3600*1000); }
 function renderSettings(){
   const on=(id,v,txt)=>`<button class="mmbtn ${v?"on":""}" id="${id}">${txt}</button>`;
   $("setOut").innerHTML=`
@@ -2443,6 +2467,8 @@ function renderSettings(){
     </div>
     ${IS_APP?`<div class="setsec">
       <div class="lbl">PC app</div>
+      <div class="setrow"><span>Version<span class="sd">${updInfo?updInfo.error?esc(updInfo.error):updInfo.update?`${esc(updInfo.latest)} is out (you have ${esc(updInfo.current)}). Updating downloads it from GitHub and restarts the app; your matches stay.`:`${esc(updInfo.current)} · you're up to date`:"Checking GitHub…"}${updMsg?`<br><b>${esc(updMsg)}</b>`:""}</span></span>
+        <span class="ccrange">${updInfo&&updInfo.update?`<button class="mmbtn on" id="setUpd">⬇️ Update to ${esc(updInfo.latest)}</button>`:""}<button class="mmbtn" id="setUpdChk">Check for updates</button>${updInfo&&updInfo.url?`<button class="mmbtn" id="setUpdNotes">What's new</button>`:""}</span></div>
       <div class="setrow"><span>Matches read from your replays</span><b>${appInfo?fmt(appInfo.total||0):"…"}${appInfo&&appInfo.errors?` <span class="note" style="margin:0">(${appInfo.errors} unreadable)</span>`:""}</b></div>
       <div class="setrow"><span>Data folder<span class="sd">Saved matches, chests.json / paths.json exports, debug files and the map tiles. Put a Burbank .otf/.ttf here to use it automatically.</span></span><code>${appInfo&&appInfo.exports?String(appInfo.exports).replace(/[<&]/g,""):"…"}</code></div>
     </div>`:`<div class="setsec">
@@ -2461,6 +2487,9 @@ function renderSettings(){
   [560,720,900].forEach(v=>b("setGif"+v,()=>{ gifW=v; try{ localStorage.setItem("fnGifW",v); }catch(e){} }));
   b("setSqOn",()=>setInclSquad(true)); b("setSqOff",()=>setInclSquad(false));
   b("setEstOn",()=>setInclEst(true)); b("setEstOff",()=>setInclEst(false));
+  if($("setUpdChk")) $("setUpdChk").onclick=()=>{ updInfo=null; updMsg=""; renderSettings(); checkUpdate(true); };
+  if($("setUpd")) $("setUpd").onclick=()=>installUpdate();
+  if($("setUpdNotes")) $("setUpdNotes").onclick=()=>window.open(updInfo.url,"_blank");
   b("setClrCc",()=>{ cc=null; try{ localStorage.removeItem("fnChestCounter"); }catch(e){} renderCC(); });
   b("setClrMm",()=>{ mm=null; try{ localStorage.removeItem("fnPaths"); }catch(e){} $("mmOut").innerHTML=""; });
   $("setSndOn").classList.toggle("on",!muted); $("setSndOff").classList.toggle("on",muted);
