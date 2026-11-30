@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fortnite Treasure Hunters Companion</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -568,6 +569,8 @@ body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6p
 .rec.go{cursor:pointer}.rec.go:hover{border-color:#2fb6ff}
 .rec .ri{font-size:22px}.rec .rk{font-size:12px;color:var(--muted)}.rec .rv{font-weight:800;font-size:20px;color:#ffd84a}.rec .rw{font-size:11px;color:var(--muted)}
 .ccpanel>summary{display:none}
+.ccpanel{margin-top:0}
+.ccpanel .cc>.appstat{margin:2px 4px 0}
 .ccsubs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .ccsub{border:none;border-radius:10px;padding:9px 16px;background:#0d1748;color:#cfd8ff;cursor:pointer;font-family:var(--fnf);font-size:19px;letter-spacing:.02em}
 .ccsub:hover{background:#16226a}
@@ -660,7 +663,7 @@ body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6p
     </div>
   </details>
 
-  <details class="panel ccpanel" open data-sec="real-chests">
+  <details class="ccpanel" open data-sec="real-chests">
     <summary>Chests</summary>
     <div class="cc">
       <div class="note appstat" style="margin-top:0;display:none"></div>
@@ -1390,7 +1393,7 @@ function setFs(v){ mmFs=v; document.body.classList.toggle("mmfs",v);
 document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElement&&mmFs) setFs(false); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&mmFs) setFs(false); });
 let mmLimit=60, ccShown=15, appInfo=null, ccQ="";
-let ccSub="info"; try{ ccSub=localStorage.getItem("fnCcSub")||"info"; }catch(e){}
+let ccOpen={}; try{ ccOpen=JSON.parse(localStorage.getItem("fnCcOpen")||"{}"); }catch(e){}
 let avgLast10=false; try{ avgLast10=localStorage.getItem("fnAvgLast10")==="1"; }catch(e){} // how many recent matches the PC app sends ("Show more" raises it)
 let mmDiag="", mm=null, mmSel=0, mmT=1e9, mmZoom=1, mmTimer=null, mmHere=null;
 let mmSpeed=30, mmFollow=true; try{ mmSpeed=+localStorage.getItem("fnMapSpeed")||30; mmFollow=localStorage.getItem("fnMapFollow")!=="0"; }catch(e){}
@@ -1523,7 +1526,7 @@ function loadoutHTML(m){
   const ppl=[{key:"me",player:m.player||"You",outfit:(m.loadout||{}).outfit,col:"#ffd84a",n:1},
     ...(m.squad||[]).map((p,i)=>({key:"sq:"+(p.player||i),player:p.player||"Teammate",outfit:p.outfit,col:SQUAD_COLORS[i%SQUAD_COLORS.length],n:i+2,hasPath:p.path&&p.path.length>1,mate:p}))];
   const card=p=>{ const o=p.outfit||{}, name=String(p.player).replace(/[<&>"]/g,""), skin=(o.name||o.id||"Unknown outfit").replace(/[<&>"]/g,"");
-    const pic=IS_APP&&o.id?`<img src="/api/cos/${encodeURIComponent(o.id)}" alt="" onerror="this.remove()">`:"";
+    const pic=cosSrc(o.id)?`<img src="${cosSrc(o.id)}" alt="" onerror="this.remove()">`:"";
     let ce=""; if(p.mate&&p.mate.path&&p.mate.path.length>1){ const e=mateEstimate(m,p.mate); ce=`<i class="ce">📦 ${e.seen} seen${inclEst?` · ~${e.total} est.`:""}</i>`; }
     else if(p.key==="me"){ const c=(m.chests||[]); ce=`<i class="ce">📦 ${c.some(x=>x.length>4)?c.filter(x=>(x[4]??0)===0).length:c.length} chests</i>`; }
     return `<button class="lo sqc ${mmHidden.has(p.key)?"off":""}" data-key="${p.key}" style="--pc:${p.col}" title="Show or hide ${name}'s route">${pic}<div><small><span class="n">${p.n}</span>${name}</small><b>${skin}</b>${ce}</div></button>`; };
@@ -2330,7 +2333,7 @@ async function saveShareCard(){
     const cw=box/crew.length, py=ty+2*(th+20)+16, R=crew.length>2?62:72;
     for(let i=0;i<crew.length;i++){ const p=crew[i], x=mx+cw*i+cw/2, y=py+R+4;
       g.save(); g.beginPath(); g.arc(x,y,R,0,Math.PI*2); g.fillStyle=p.me?"#3d2f9e":"#22357f"; g.fill(); g.clip();
-      let drew=false; if(IS_APP&&p.o&&p.o.id){ try{ const im=await load(`/api/cos/${encodeURIComponent(p.o.id)}`); g.drawImage(im,x-R,y-R,R*2,R*2); drew=true; }catch(e){} }
+      let drew=false; if(p.o&&p.o.id&&cosSrc(p.o.id)){ try{ const im=await load(cosSrc(p.o.id)); g.drawImage(im,x-R,y-R,R*2,R*2); drew=true; }catch(e){} }
       if(!drew){ g.fillStyle="#cfd8ff"; g.textAlign="center"; g.textBaseline="middle"; g.font=`${Math.round(R*.9)}px ${font}`; g.fillText(String(p.name).slice(0,1).toUpperCase(),x,y+4); g.textBaseline="alphabetic"; }
       g.restore(); g.lineWidth=5; g.strokeStyle=p.me?"#ffd84a":"rgba(255,255,255,.55)"; g.beginPath(); g.arc(x,y,R,0,Math.PI*2); g.stroke();
       g.textAlign="center"; g.fillStyle=p.me?"#ffd84a":"#fff"; let fs=crew.length>2?30:36; g.font=`${fs}px ${font}`; const nm=String(p.name).toUpperCase();
@@ -2497,7 +2500,7 @@ function ccSquadHTML(m){
 
   return `<div class="ccsq">${ppl.map((p,j)=>{ const o=p.outfit||{}, nm=String(p.player||"Teammate").replace(/[<&>"]/g,""), col=p.me?"#ffd84a":SQUAD_COLORS[(j-1)%SQUAD_COLORS.length];
     const label=(o.name||(o.id?o.id:"Unknown outfit")).replace(/['"<>&]/g,"");
-    const pic=IS_APP&&o.id?`<img src="/api/cos/${encodeURIComponent(o.id)}" alt="" title="${label}" onerror="this.outerHTML='<div class=ph>${label}</div>'">`:`<div class="ph" title="${label}">${o.name||o.id?label:"👤"}</div>`;
+    const pic=cosSrc(o.id)?`<img src="${cosSrc(o.id)}" alt="" title="${label}" onerror="this.outerHTML='<div class=ph>${label}</div>'">`:`<div class="ph" title="${label}">${o.name||o.id?label:"👤"}</div>`;
     return `<div class="p" style="--pc:${col}"><small>${nm}</small>${pic}</div>`; }).join("")}</div>`;
 }
 // squad chests: optional, added to your counts everywhere
@@ -2687,8 +2690,7 @@ function renderCC(){
   const name=(ms[0]&&ms[0].player)||"";
   $("ccOut").innerHTML=`
     ${ids.length>1?`<div class="ccbar"><span class="note" style="margin:0">Player:</span><select id="ccProf">${ids.map(i=>{const p=cc.matches.find(m=>m.id===i);return `<option value="${i}" ${i===cc.profile?"selected":""}>${(p&&p.player)||i}</option>`;}).join("")}</select></div>`:""}
-    <div class="ccsubs">${[["info","📊 Chest info"],["maps","🗺️ Your maps"],["matches","📋 Matches"]].map(([k,t])=>`<button class="ccsub ${ccSub===k?"on":""}" data-sub="${k}">${t}</button>`).join("")}</div>
-    ${ccSub==="info"?`
+    <details class="panel ccp" data-k="info" ${ccOpen.info!==false?"open":""}><summary>Chest info</summary>
     <div class="ccstats">
       <div class="stat"><div class="k">Chests opened${inclSquad?(inclEst?" (with squad, incl. estimates)":" (with squad, seen only)"):""}</div><div class="v">${fmt(total)}</div></div>
       <div class="stat"><div class="k">Matches</div><div class="v">${fmt(ms.length)}</div></div>
@@ -2701,10 +2703,13 @@ function renderCC(){
     ${ccDaysHTML(ms)}
     <div class="lbl" style="margin-top:14px">Treasures found${pirates?` · 🏴‍☠️ Pirate token ×${pirates}`:""}</div>
     <div class="cctre">${Object.keys(tre).length?Object.entries(tre).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<span class="pz" style="--c:#ffd84a">${n} ×${c}</span>`).join(""):`<span class="pz none">None yet</span>`}</div>
-    <div class="ccbar"><button class="b1 again" id="ccUse" style="font-size:15px;padding:8px 14px">Use ${avg.toFixed(1)} chests/game in the calculator</button></div>`:""}
-    ${ccSub==="maps"?(hotDropsHTML()||`<div class="note">Your maps show up once the PC app has read some replays with routes (or you import a paths.json on the Match Map).</div>`):""}
-    ${ccSub==="matches"?`
-    <div class="lbl" style="margin-top:4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">Matches <input id="ccSearch" class="ccsearch" placeholder="🔍 Search notes, modes, treasures…" value="${esc(ccQ)}"><button class="mmbtn ${mmFavOnly?"on":""}" id="ccFavOnly" style="text-transform:none;letter-spacing:0">★ Favorites only${FAVS.size?` (${ms.filter(m=>isFav(m.file)).length})`:""}</button></div>
+    <div class="ccbar"><button class="b1 again" id="ccUse" style="font-size:15px;padding:8px 14px">Use ${avg.toFixed(1)} chests/game in the calculator</button></div>
+    </details>
+    <details class="panel ccp" data-k="maps" ${ccOpen.maps!==false?"open":""}><summary>Your maps</summary>
+    ${hotDropsHTML().replace(/^<div class="lbl" style="margin-top:16px">Your maps /,'<div class="lbl" style="margin-top:0">')||`<div class="note">Your maps show up once the PC app has read some replays with routes (or you import a paths.json on the Match Map).</div>`}
+    </details>
+    <details class="panel ccp" data-k="matches" ${ccOpen.matches!==false?"open":""}><summary>Matches</summary>
+    <div class="lbl" style="margin-top:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input id="ccSearch" class="ccsearch" placeholder="🔍 Search notes, modes, treasures…" value="${esc(ccQ)}"><button class="mmbtn ${mmFavOnly?"on":""}" id="ccFavOnly" style="text-transform:none;letter-spacing:0">★ Favorites only${FAVS.size?` (${ms.filter(m=>isFav(m.file)).length})`:""}</button></div>
     ${mmFavOnly&&!ms.some(m=>isFav(m.file))?`<div class="note">No favorites yet. Tap ☆ on a match to add it.</div>`:""}
     ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).filter(m=>!ccQ||[noteOf(m.file),m.mode,(m.tre||[]).join(" "),ccWhen(m),m.place?"#"+m.place:""].join(" ").toLowerCase().includes(ccQ.toLowerCase())).slice(0,ccShown).map(m=>`<div class="ccm" data-file="${m.file||""}" title="Open this match on the Match Map">
       <div class="d">${m.file?`<span class="fav ${isFav(m.file)?"on":""}" data-fav="${m.file}" title="Favorite">${isFav(m.file)?"★":"☆"}</span> `:""}${ccWhen(m)}</div>
@@ -2714,7 +2719,8 @@ function renderCC(){
       ${noteOf(m.file)?`<div class="nt">📝 ${esc(noteOf(m.file))}</div>`:""}
       ${ccSquadHTML(m)}
     </div>`).join("")}
-    ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length>ccShown?`<div class="mmmore"><span class="note" style="margin:0">Showing ${ccShown} of ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length}</span><button class="mmbtn" id="ccMore">Show ${Math.min(15,(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length-ccShown)} more</button><button class="mmbtn" id="ccAllR">Show all</button></div>`:""}`:""}
+    ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length>ccShown?`<div class="mmmore"><span class="note" style="margin:0">Showing ${ccShown} of ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length}</span><button class="mmbtn" id="ccMore">Show ${Math.min(15,(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length-ccShown)} more</button><button class="mmbtn" id="ccAllR">Show all</button></div>`:""}
+    </details>
     ${cc.live?"":`<div class="note">From ${cc.file}${name?` (${name})`:""}, imported ${when(cc.at)}. Import again after playing to update. <a href="#" id="ccClear" style="color:var(--muted)">Remove</a></div>`}`;
   document.querySelectorAll("#ccOut .ccm").forEach(el=>el.onclick=e=>{ if(e.target.closest(".fav")) return; openMatch(el.dataset.file, el); });
   document.querySelectorAll("#ccOut .fav").forEach(el=>el.onclick=()=>{ toggleFav(el.dataset.fav); const y=scrollY; renderCC(); scrollTo(0,y); });
@@ -2722,7 +2728,7 @@ function renderCC(){
   document.querySelectorAll("#ccOut .rec.go").forEach(el=>el.onclick=()=>openMatch(el.dataset.file, el));
   if($("ccFavOnly")) $("ccFavOnly").onclick=()=>{ mmFavOnly=!mmFavOnly; const y=scrollY; renderCC(); scrollTo(0,y); };
   const keep=f=>{ const y=scrollY; f(); renderCC(); scrollTo(0,y); };
-  document.querySelectorAll("#ccOut .ccsub").forEach(b=>b.onclick=()=>{ ccSub=b.dataset.sub; try{ localStorage.setItem("fnCcSub",ccSub); }catch(e){} renderCC(); });
+  document.querySelectorAll("#ccOut details.ccp").forEach(d=>d.addEventListener("toggle",()=>{ ccOpen[d.dataset.k]=d.open; try{ localStorage.setItem("fnCcOpen",JSON.stringify(ccOpen)); }catch(e){} }));
   document.querySelectorAll("#ccOut .hdrow[data-p]").forEach(el=>el.onclick=()=>keep(()=>{ hotSel=hotSel===el.dataset.p?null:el.dataset.p; }));
   document.querySelectorAll("#ccOut [data-hv]").forEach(el=>el.onclick=()=>keep(()=>{ hotView=el.dataset.hv; drySel=null; try{ localStorage.setItem("fnHotView",hotView); }catch(e){} }));
   document.querySelectorAll("#ccOut .hdrow.dry[data-dry]").forEach(el=>el.onclick=e=>{ if(e.target.closest(".dopen")) return; keep(()=>{ const i=+el.dataset.dry; drySel=drySel===i?null:i; }); });
@@ -2815,7 +2821,16 @@ function runCalc(){
       const r=await fetch("/api/data?since="+(lastStamp??-1)+"&paths="+mmLimit,{cache:"no-store"}); if(!r.ok) throw 0; const d=await r.json(); fails=0;
       const msg=d.problem?"⚠️ No Fortnite replays yet. In Fortnite turn on Settings › Game › Replays › Record replays, then play a match.":d.busy?`🔄 Reading replays… ${d.done}/${d.todo}${d.current?` (${d.current})`:""}`:`🟢 Live from your replays · ${d.total} match${d.total===1?"":"es"} · new games show up by themselves`;
       stat.forEach(el=>el.innerHTML=msg+(d.errors?` · ${d.errors} unreadable`:"")); appInfo=d; if(document.body.dataset.tab==="settings"&&!document.querySelector("#setOut :focus")) renderSettings();
-      if(d.stamp!==lastStamp){ lastStamp=d.stamp;
+      if(d.stamp!==lastStamp){ lastStamp=d.stamp; applyAppData(d); }
+    }catch(e){ if(++fails>=2) stat.forEach(el=>el.innerHTML="🔴 The Companion app isn't running. Start it again to update."); }
+    pollT=setTimeout(poll, 5000);
+  }
+  let pollT=0; window.appRefresh=()=>{ clearTimeout(pollT); lastStamp=null; poll(); };
+  poll();
+})();
+
+// chests + routes from the Companion app (its web server, or its files when installed as a desktop app)
+function applyAppData(d){
         // chests tab
         const ms=ccFromJson({Matches:d.chests||[]}).sort((a,b)=>new Date(b.t)-new Date(a.t));
         if(ms.length){ const ids={}; ms.forEach(m=>ids[m.id]=(ids[m.id]||0)+1);
@@ -2825,15 +2840,55 @@ function runCalc(){
         const p=d.paths; if(p&&p.matches){ p.matches=p.matches.filter(m=>m.path&&m.path.length>4).sort((a,b)=>new Date(b.start)-new Date(a.start));
           if(p.matches.length){ const keep=mm&&mm.matches&&mm.matches[mmSel]?mm.matches[mmSel].file:null;
             p.file="your replays"; mm=p; mm.available=p.available||p.matches.length;
-            if(mmPendingOpen){ const f=mmPendingOpen; mmPendingOpen=null; const j=mm.matches.findIndex(m=>m.file===f); if(j>=0){ mmSel=j; mmT=1e9; stopPlay(); showTab("match-map",true); $("mmOut").innerHTML=""; renderMap(); if(cc) renderCC(); return void setTimeout(poll,5000); } } cleanAll(); const i=keep?mm.matches.findIndex(m=>m.file===keep):-1; if(i>=0) mmSel=i; else { mmSel=0; mmT=1e9; } if(cc) renderCC();
+            if(mmPendingOpen){ const f=mmPendingOpen; mmPendingOpen=null; const j=mm.matches.findIndex(m=>m.file===f); if(j>=0){ mmSel=j; mmT=1e9; stopPlay(); showTab("match-map",true); $("mmOut").innerHTML=""; renderMap(); if(cc) renderCC(); return; } } cleanAll(); const i=keep?mm.matches.findIndex(m=>m.file===keep):-1; if(i>=0) mmSel=i; else { mmSel=0; mmT=1e9; } if(cc) renderCC();
             if(!(document.activeElement&&document.activeElement.id==="mmNote")){ $("mmOut").innerHTML=""; renderMap(); } } }
-      }
-    }catch(e){ if(++fails>=2) stat.forEach(el=>el.innerHTML="🔴 The Companion app isn't running. Start it again to update."); }
-    pollT=setTimeout(poll, 5000);
-  }
-  let pollT=0; window.appRefresh=()=>{ clearTimeout(pollT); lastStamp=null; poll(); };
-  poll();
+}
+
+// ---- installed as a desktop app (Claude desktop app): read the Companion app's own files ----
+var DESK=null, COSDATA={}; // var: used by renders that run before this line
+// outfit icons: the exe serves them; the desktop app reads them from the Companion's cosmetics folder
+function cosSrc(id){ if(!id) return ""; if(IS_APP) return "/api/cos/"+encodeURIComponent(id); if(!DESK) return "";
+  if(COSDATA[id]!==undefined) return COSDATA[id]||"";
+  COSDATA[id]=""; DESK.fs.readFile(`${DESK.home}/cosmetics/${String(id).replace(/[<>:"/\\|?*]/g,"_")}.png`,"base64").then(b=>{ COSDATA[id]="data:image/png;base64,"+b;
+    clearTimeout(cosSrc._t); cosSrc._t=setTimeout(()=>{ if(cc) renderCC(); if(mm&&mm.matches&&mm.matches.length&&!(document.activeElement&&document.activeElement.id==="mmNote")){ $("mmOut").innerHTML=""; renderMap(); } },300); }).catch(()=>{});
+  return ""; }
+(async()=>{
+  if(IS_APP||!window.claude||!window.claude.use) return;
+  let desktop=null; try{ desktop=await window.claude.use("desktop"); }catch(e){}
+  const stat=[...document.querySelectorAll(".appstat")], say=h=>stat.forEach(el=>{ el.style.display=""; el.innerHTML=h; });
+  if(!desktop||!desktop.fs){
+    // in the browser: offer to install it as a desktop app
+    let st="unavailable"; try{ st=await desktop?.install.state(); }catch(e){}
+    if(st==="available"){ document.querySelectorAll(".noapp.row").forEach(row=>{ const b=document.createElement("button"); b.className="ghostbtn deskinst"; b.textContent="🖥️ Install as a desktop app";
+      b.title="Then it reads your Companion app's data by itself, no importing"; b.onclick=()=>desktop.install.request().catch(()=>{}); row.appendChild(b); }); }
+    return; }
+  document.querySelectorAll(".noapp").forEach(el=>el.style.display="none");
+  try{ const c=document.createElement("canvas"); c.width=c.height=256; const g=c.getContext("2d"); const im=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=ITEMS.find(i=>i.id==="pirate").img; });
+    g.fillStyle="#1b2a7a"; g.beginPath(); g.roundRect(0,0,256,256,56); g.fill(); g.drawImage(im,28,28,200,200); desktop.app.dock.setIcon(c.toDataURL("image/png")).catch(()=>{}); }catch(e){}
+  const start=async()=>{
+    let home; try{ home=(await desktop.os.homedir()).replace(/\\/g,"/")+"/AppData/Local/TreasureHuntersCompanion"; }catch(e){ home="~/AppData/Local/TreasureHuntersCompanion"; }
+    DESK={fs:desktop.fs, home};
+    // the Fortnite font, if you put one in the Companion's folder
+    try{ const f=(await desktop.fs.readdir(home)).find(e=>e.isFile&&/\.(otf|ttf)$/i.test(e.name)); if(f){ const b=await desktop.fs.readFile(`${home}/${f.name}`,"base64"); useFont(`data:font/${/otf$/i.test(f.name)?"otf":"ttf"};base64,${b}`,false); } }catch(e){}
+    let last="";
+    const read=async()=>{
+      try{
+        const [a,b]=await Promise.all([desktop.fs.stat(`${home}/chests.json`),desktop.fs.stat(`${home}/paths.json`)]);
+        const key=a.mtimeMs+"|"+b.mtimeMs;
+        if(key!==last){ last=key;
+          const chests=JSON.parse(await desktop.fs.readFile(`${home}/chests.json`,"utf8")), paths=JSON.parse(await desktop.fs.readFile(`${home}/paths.json`,"utf8"));
+          applyAppData({chests:chests.Matches||[], paths}); }
+        say(`🟢 Reading the Companion app's files · ${cc?fmt(cc.matches.length):0} matches · updated ${new Date(Math.max(a.mtimeMs,b.mtimeMs)).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}. Keep the Companion app running to pick up new games.`);
+      }catch(e){ say(String(e&&e.message||"").startsWith("ENOENT")?"⚠️ No Companion data yet. Run the Treasure Hunters Companion app once so it can read your replays.":`⚠️ Can't read the Companion app's files: ${esc(e&&e.message||e)}`); }
+      setTimeout(read,8000); };
+    read(); };
+  let fa="unavailable"; try{ fa=await desktop.permissions.state("full-access"); }catch(e){}
+  if(fa==="granted") start();
+  else { say(`🖥️ To show your matches, this app needs to read the Companion app's data on this PC. <button class="mmbtn" id="deskAllow">Allow access</button>${fa==="denied"?` <button class="mmbtn" id="deskManage">Permissions…</button>`:""}`);
+    if($("deskAllow")) $("deskAllow").onclick=async()=>{ try{ const r=await desktop.permissions.request(["full-access"]); if(r["full-access"]==="granted") start(); else say("⚠️ Access wasn't allowed, so your matches can't be shown here. You can still use the Companion app itself."); }catch(e){ say(`⚠️ ${esc(e.message||e)}`); } };
+    if($("deskManage")) $("deskManage").onclick=()=>desktop.permissions.manage().catch(()=>{}); }
 })();
+
 </script>
 </body>
 </html>

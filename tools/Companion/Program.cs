@@ -205,7 +205,7 @@ void WriteExports()
     // copies for importing on your phone (the page's Import buttons read these)
     try
     {
-        var (chests, paths, _, _) = Snapshot(40);
+        var (chests, paths, _, _) = Snapshot(60);
         File.WriteAllText(Path.Combine(home, "chests.json"), new JsonObject { ["Matches"] = chests }.ToJsonString());
         File.WriteAllText(Path.Combine(home, "paths.json"), paths.ToJsonString());
     }
