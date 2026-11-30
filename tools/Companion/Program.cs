@@ -1030,7 +1030,8 @@ static class PathRead
                 var p = At(c.Pts, t); if (p == null || Math.Abs(p.T - t) > 4) continue;
                 var d = Math.Sqrt((p.X - dead.X) * (p.X - dead.X) + (p.Y - dead.Y) * (p.Y - dead.Y)); if (d < bd) { bd = d; by = (c.Name, c.Me, p); }
             }
-            var spot = by?.P ?? dead;
+            if (by == null) continue;   // nobody from your squad was there: the card ran out or the match ended
+            var spot = by.Value.P;
             cards.Add(new JsonArray(Math.Round(t, 1), Math.Round(spot.X), Math.Round(spot.Y), owner2.Me ? "you" : owner2.Name, by?.Name, by?.Me ?? false));
         }
         ExtraNote = $"health: {hpUpdates} updates for you ({reader.Hp.Count} actors with health, {reader.Hp.Values.Sum(v => v.Count)} updates in all, {reader.RawHealth} undecoded [{string.Join(" ", reader.RawHealthGroups.Take(4))}]), {damage.Count} hits taken, {stormTicks} storm ticks skipped, {heals.Count} heals ({reader.HealHolds.Count(x => pawns.Contains(x.Pawn))} heal items held); fights {fights.Count}; llamas/drops seen {reader.LootActors.Count} ({reader.LootFlagged.Count} flagged opened), {loot.Count} by your squad; reboot cards picked up {cards.Count}";
