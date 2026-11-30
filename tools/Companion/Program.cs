@@ -16,7 +16,7 @@ using Unreal.Core.Contracts;
 using Unreal.Core.Models;
 using Unreal.Core.Models.Enums;
 
-const int CacheVersion = 18; // 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
+const int CacheVersion = 19; // 19: rifts; 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
 // 4: downs, keys, kill feed timing
 const int FirstPort = 47123;
 
@@ -1223,10 +1223,24 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
             if (outp[i].Phase == 5 && (i == 0 || outp[i - 1].Phase != 5)) ev.Add((outp[i].T, outp[i].X, outp[i].Y, "zipline"));
         var holds = ShockHolds.Where(h => actors.Contains(h.Pawn)).Select(h => h.T).ToList();
         var pads = actors.SelectMany(a => PadLaunch.TryGetValue(a, out var l) ? l : new List<double>()).ToList();
+        // rifts: after you've landed, you're suddenly way up in the sky (skydiving again, or 60 m+ up in a couple of seconds)
+        var rifts = new List<double>(); bool landed = false, sky = false;
+        for (int i = 1; i < outp.Count; i++)
+        {
+            var a = outp[i - 1]; var b = outp[i];
+            if (a.Phase is 1 or 2) sky = true; else if (a.Phase == 0 && sky) landed = true;
+            if (!landed || a.Phase is 1 or 2 || b.T - a.T > 3) continue;
+            var up = outp.Skip(i).TakeWhile(q => q.T - a.T <= 3).Select(q => q.Z).DefaultIfEmpty(b.Z).Max() - a.Z;
+            if (!(b.Phase == 1 || up > 6000)) continue;
+            if (pads.Any(p => p >= a.T - 1 && p <= a.T + 3) && b.Phase != 1) continue;
+            if (rifts.Count > 0 && a.T - rifts[^1] < 15) continue;
+            rifts.Add(a.T); ev.Add((a.T, a.X, a.Y, "rift"));
+        }
         for (int i = 0; i < outp.Count; i++)
         {
             var a = outp[i];
             if (a.Phase != 0) continue;
+            if (rifts.Any(r => Math.Abs(r - a.T) < 4)) continue;
             int j = i + 1, pk = i; double peak = a.Z;
             while (j < outp.Count && outp[j].T - a.T <= 1.2) { if (outp[j].Z > peak) { peak = outp[j].Z; pk = j; } j++; }
             if (peak - a.Z < 600) continue;              // rose 6 m+ in about a second
