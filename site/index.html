@@ -567,6 +567,11 @@ body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6p
 .rec{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;background:#0d1748;border:1px solid var(--line)}
 .rec.go{cursor:pointer}.rec.go:hover{border-color:#2fb6ff}
 .rec .ri{font-size:22px}.rec .rk{font-size:12px;color:var(--muted)}.rec .rv{font-weight:800;font-size:20px;color:#ffd84a}.rec .rw{font-size:11px;color:var(--muted)}
+.ccpanel>summary{display:none}
+.ccsubs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.ccsub{border:none;border-radius:10px;padding:9px 16px;background:#0d1748;color:#cfd8ff;cursor:pointer;font-family:var(--fnf);font-size:19px;letter-spacing:.02em}
+.ccsub:hover{background:#16226a}
+.ccsub.on{background:linear-gradient(180deg,#ffe98a,#ffc21a 55%,#e69a00);color:#3a1b00;box-shadow:0 3px 0 #9a5d00}
 .ccsearch{flex:1 1 200px;max-width:340px;background:#0b1640;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;text-transform:none;letter-spacing:0}
 .ccm .nt{grid-column:1/-1;font-size:12px;color:#ffe9a8;white-space:pre-wrap}
 .mmnote{display:block;width:100%;box-sizing:border-box;margin-top:8px;background:#0b1640;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;resize:none;overflow:hidden;min-height:38px}
@@ -655,8 +660,8 @@ body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6p
     </div>
   </details>
 
-  <details class="panel" open data-sec="real-chests">
-    <summary>My chests</summary>
+  <details class="panel ccpanel" open data-sec="real-chests">
+    <summary>Chests</summary>
     <div class="cc">
       <div class="note appstat" style="margin-top:0;display:none"></div>
       <div class="note noapp" style="margin-top:0">Your real chest history. Open this page from the <b>Treasure Hunters Companion</b> PC app and it fills in by itself from your replays. On another device, import the app's <code>chests.json</code> (or a ChestCounter <code>data.json</code>).</div>
@@ -1385,6 +1390,7 @@ function setFs(v){ mmFs=v; document.body.classList.toggle("mmfs",v);
 document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElement&&mmFs) setFs(false); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&mmFs) setFs(false); });
 let mmLimit=60, ccShown=15, appInfo=null, ccQ="";
+let ccSub="info"; try{ ccSub=localStorage.getItem("fnCcSub")||"info"; }catch(e){}
 let avgLast10=false; try{ avgLast10=localStorage.getItem("fnAvgLast10")==="1"; }catch(e){} // how many recent matches the PC app sends ("Show more" raises it)
 let mmDiag="", mm=null, mmSel=0, mmT=1e9, mmZoom=1, mmTimer=null, mmHere=null;
 let mmSpeed=30, mmFollow=true; try{ mmSpeed=+localStorage.getItem("fnMapSpeed")||30; mmFollow=localStorage.getItem("fnMapFollow")!=="0"; }catch(e){}
@@ -2681,6 +2687,8 @@ function renderCC(){
   const name=(ms[0]&&ms[0].player)||"";
   $("ccOut").innerHTML=`
     ${ids.length>1?`<div class="ccbar"><span class="note" style="margin:0">Player:</span><select id="ccProf">${ids.map(i=>{const p=cc.matches.find(m=>m.id===i);return `<option value="${i}" ${i===cc.profile?"selected":""}>${(p&&p.player)||i}</option>`;}).join("")}</select></div>`:""}
+    <div class="ccsubs">${[["info","📊 Chest info"],["maps","🗺️ Your maps"],["matches","📋 Matches"]].map(([k,t])=>`<button class="ccsub ${ccSub===k?"on":""}" data-sub="${k}">${t}</button>`).join("")}</div>
+    ${ccSub==="info"?`
     <div class="ccstats">
       <div class="stat"><div class="k">Chests opened${inclSquad?(inclEst?" (with squad, incl. estimates)":" (with squad, seen only)"):""}</div><div class="v">${fmt(total)}</div></div>
       <div class="stat"><div class="k">Matches</div><div class="v">${fmt(ms.length)}</div></div>
@@ -2691,11 +2699,12 @@ function renderCC(){
     ${inclSquad?`<div class="note sqwarn">⚠️ Squad chests are counted the same way as yours, but only while your teammates were close enough to you for your replay to record them. ${inclEst?"To fill the gap, matches that have routes on the Match Map (the latest 60) also add an estimate from the chest spots your teammates stood next to, tuned on your own matches. Your own chests stay exact; the squad part is partly a guess.":"Squad estimates are off, so only chests your replay actually saw are added. Your own chests stay exact."}${anyMates?"":" These matches don't have squad data yet (read them with the PC app)."}</div>`:""}
     ${recordsHTML(ms)}
     ${ccDaysHTML(ms)}
-    ${hotDropsHTML()}
     <div class="lbl" style="margin-top:14px">Treasures found${pirates?` · 🏴‍☠️ Pirate token ×${pirates}`:""}</div>
     <div class="cctre">${Object.keys(tre).length?Object.entries(tre).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<span class="pz" style="--c:#ffd84a">${n} ×${c}</span>`).join(""):`<span class="pz none">None yet</span>`}</div>
-    <div class="ccbar"><button class="b1 again" id="ccUse" style="font-size:15px;padding:8px 14px">Use ${avg.toFixed(1)} chests/game in the calculator</button></div>
-    <div class="lbl" style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">Recent replays <input id="ccSearch" class="ccsearch" placeholder="🔍 Search notes, modes, treasures…" value="${esc(ccQ)}"><button class="mmbtn ${mmFavOnly?"on":""}" id="ccFavOnly" style="text-transform:none;letter-spacing:0">★ Favorites only${FAVS.size?` (${ms.filter(m=>isFav(m.file)).length})`:""}</button></div>
+    <div class="ccbar"><button class="b1 again" id="ccUse" style="font-size:15px;padding:8px 14px">Use ${avg.toFixed(1)} chests/game in the calculator</button></div>`:""}
+    ${ccSub==="maps"?(hotDropsHTML()||`<div class="note">Your maps show up once the PC app has read some replays with routes (or you import a paths.json on the Match Map).</div>`):""}
+    ${ccSub==="matches"?`
+    <div class="lbl" style="margin-top:4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">Matches <input id="ccSearch" class="ccsearch" placeholder="🔍 Search notes, modes, treasures…" value="${esc(ccQ)}"><button class="mmbtn ${mmFavOnly?"on":""}" id="ccFavOnly" style="text-transform:none;letter-spacing:0">★ Favorites only${FAVS.size?` (${ms.filter(m=>isFav(m.file)).length})`:""}</button></div>
     ${mmFavOnly&&!ms.some(m=>isFav(m.file))?`<div class="note">No favorites yet. Tap ☆ on a match to add it.</div>`:""}
     ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).filter(m=>!ccQ||[noteOf(m.file),m.mode,(m.tre||[]).join(" "),ccWhen(m),m.place?"#"+m.place:""].join(" ").toLowerCase().includes(ccQ.toLowerCase())).slice(0,ccShown).map(m=>`<div class="ccm" data-file="${m.file||""}" title="Open this match on the Match Map">
       <div class="d">${m.file?`<span class="fav ${isFav(m.file)?"on":""}" data-fav="${m.file}" title="Favorite">${isFav(m.file)?"★":"☆"}</span> `:""}${ccWhen(m)}</div>
@@ -2705,7 +2714,7 @@ function renderCC(){
       ${noteOf(m.file)?`<div class="nt">📝 ${esc(noteOf(m.file))}</div>`:""}
       ${ccSquadHTML(m)}
     </div>`).join("")}
-    ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length>ccShown?`<div class="mmmore"><span class="note" style="margin:0">Showing ${ccShown} of ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length}</span><button class="mmbtn" id="ccMore">Show ${Math.min(15,(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length-ccShown)} more</button><button class="mmbtn" id="ccAllR">Show all</button></div>`:""}
+    ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length>ccShown?`<div class="mmmore"><span class="note" style="margin:0">Showing ${ccShown} of ${(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length}</span><button class="mmbtn" id="ccMore">Show ${Math.min(15,(mmFavOnly?ms.filter(m=>isFav(m.file)):ms).length-ccShown)} more</button><button class="mmbtn" id="ccAllR">Show all</button></div>`:""}`:""}
     ${cc.live?"":`<div class="note">From ${cc.file}${name?` (${name})`:""}, imported ${when(cc.at)}. Import again after playing to update. <a href="#" id="ccClear" style="color:var(--muted)">Remove</a></div>`}`;
   document.querySelectorAll("#ccOut .ccm").forEach(el=>el.onclick=e=>{ if(e.target.closest(".fav")) return; openMatch(el.dataset.file, el); });
   document.querySelectorAll("#ccOut .fav").forEach(el=>el.onclick=()=>{ toggleFav(el.dataset.fav); const y=scrollY; renderCC(); scrollTo(0,y); });
@@ -2713,19 +2722,20 @@ function renderCC(){
   document.querySelectorAll("#ccOut .rec.go").forEach(el=>el.onclick=()=>openMatch(el.dataset.file, el));
   if($("ccFavOnly")) $("ccFavOnly").onclick=()=>{ mmFavOnly=!mmFavOnly; const y=scrollY; renderCC(); scrollTo(0,y); };
   const keep=f=>{ const y=scrollY; f(); renderCC(); scrollTo(0,y); };
+  document.querySelectorAll("#ccOut .ccsub").forEach(b=>b.onclick=()=>{ ccSub=b.dataset.sub; try{ localStorage.setItem("fnCcSub",ccSub); }catch(e){} renderCC(); });
   document.querySelectorAll("#ccOut .hdrow[data-p]").forEach(el=>el.onclick=()=>keep(()=>{ hotSel=hotSel===el.dataset.p?null:el.dataset.p; }));
   document.querySelectorAll("#ccOut [data-hv]").forEach(el=>el.onclick=()=>keep(()=>{ hotView=el.dataset.hv; drySel=null; try{ localStorage.setItem("fnHotView",hotView); }catch(e){} }));
   document.querySelectorAll("#ccOut .hdrow.dry[data-dry]").forEach(el=>el.onclick=e=>{ if(e.target.closest(".dopen")) return; keep(()=>{ const i=+el.dataset.dry; drySel=drySel===i?null:i; }); });
   document.querySelectorAll("#ccOut .dopen").forEach(el=>el.onclick=()=>{ const d=drySpells()[+el.dataset.dry]; if(!d) return; mmSel=d.mi; mmT=d.b; stopPlay(); showTab("match-map",true); });
   if($("drySelClr")) $("drySelClr").onclick=e=>{ e.preventDefault(); keep(()=>{ drySel=null; }); };
   if($("routeFrom")) $("routeFrom").onchange=e=>keep(()=>{ routeStart=e.target.value; });
-  $("ccSquad").onclick=()=>setInclSquad(!inclSquad);
+  if($("ccSquad")) $("ccSquad").onclick=()=>setInclSquad(!inclSquad);
   if($("ccMore")) $("ccMore").onclick=()=>{ ccShown+=15; const y=scrollY; renderCC(); scrollTo(0,y); };
   if($("ccAllR")) $("ccAllR").onclick=()=>{ ccShown=1e9; const y=scrollY; renderCC(); scrollTo(0,y); };
   if($("ccSqEst")) $("ccSqEst").onclick=()=>setInclEst(!inclEst);
   document.querySelectorAll("#ccOut .ccrange button").forEach(bt=>bt.onclick=()=>{ ccDays=+bt.dataset.d; try{localStorage.setItem("fnCcDays",ccDays)}catch(_){} renderCC(); });
   if($("ccProf")) $("ccProf").onchange=e=>{ cc.profile=e.target.value; try{localStorage.setItem("fnChestCounter",JSON.stringify(cc))}catch(_){} renderCC(); };
-  $("ccUse").onclick=()=>{ showTab("simulator",true); $("cPer").value=Math.max(1,Math.round(avg)); $("cPer").dispatchEvent(new Event("change")); $("cPer").scrollIntoView({behavior:"smooth",block:"center"}); };
+  if($("ccUse")) $("ccUse").onclick=()=>{ showTab("simulator",true); $("cPer").value=Math.max(1,Math.round(avg)); $("cPer").dispatchEvent(new Event("change")); $("cPer").scrollIntoView({behavior:"smooth",block:"center"}); };
   if($("ccClear")) $("ccClear").onclick=ev=>{ ev.preventDefault(); cc=null; try{localStorage.removeItem("fnChestCounter")}catch(_){} renderCC(); };
 }
 renderCC();
