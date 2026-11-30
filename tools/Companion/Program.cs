@@ -16,7 +16,7 @@ using Unreal.Core.Contracts;
 using Unreal.Core.Models;
 using Unreal.Core.Models.Enums;
 
-const int CacheVersion = 19; // 19: rifts; 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
+const int CacheVersion = 20; // 20: health from FortHealthSet; 19: rifts; 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
 // 4: downs, keys, kill feed timing
 const int FirstPort = 47123;
 
@@ -1006,6 +1006,7 @@ static class PathRead
         {
             // health lives on your player state now (older replays: on your character)
             var hpActors = new HashSet<uint>(pawns); if (myPsR != 0) hpActors.Add(myPsR);
+            reader.DecodeHealth(hpActors);
             var ups = hpActors.SelectMany(p => reader.Hp.TryGetValue(p, out var l) ? l : new List<(double T, float? H, float? S)>()).OrderBy(u => u.T).ToList();
             hpUpdates = ups.Count;
             double? h = null, sh = null;
@@ -1109,7 +1110,7 @@ static class PathRead
         if (reader.Debug != null && DebugDir != null)
             try
             {
-                var lines = new List<string> { ExtraNote };
+                var lines = new List<string> { ExtraNote, reader.HsNote };
                 lines.AddRange(reader.CardLog);
                 foreach (var (ch, la) in reader.LootActors) lines.Add($"loot #{ch} {la.Kind} seen {la.T0:0.0}s at {la.X:0},{la.Y:0}; opened flag {(reader.LootFlagged.TryGetValue(ch, out var lf) ? lf.ToString("0.0") : "-")}; gone {(reader.LootClosed.TryGetValue(ch, out var lc) ? lc.ToString("0.0") : "-")}");
                 foreach (var hh in reader.HealHolds.Where(x => pawns.Contains(x.Pawn))) lines.Add($"{hh.T,8:0.0} heal item in your hands: {hh.Name}");
@@ -1200,6 +1201,38 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
     public readonly List<(double T, uint Ps, double Up)> CardTaken = new();               // a reboot card was picked up (it went away early)
     public readonly List<string> CardLog = new();
     public int RawHealth; public readonly HashSet<string> RawHealthGroups = new();
+    public readonly Dictionary<int, string> HsNames = new();                              // FortHealthSet handle -> field name
+    public readonly List<(double T, uint Actor, int H, float V)> RawHs = new();
+    public string HsNote = "";
+
+    // FortHealthSet comes in undecoded: its fields are blocks of BaseValue, CurrentValue, ... one block per attribute.
+    // Work out which block is health (starts at 100) and which is shield (starts at 0, goes up), then feed Hp like the old decoder did.
+    public void DecodeHealth(ICollection<uint> mine)
+    {
+        var rows = RawHs.Where(r => mine.Contains(r.Actor)).ToList();
+        if (rows.Count == 0) return;
+        var handles = HsNames.Keys.OrderBy(h => h).ToList();
+        var block = new Dictionary<int, int>(); int b = -1;
+        foreach (var h in handles) { if (HsNames[h] == "BaseValue" || b < 0) b++; block[h] = b; }
+        var cur = handles.Where(h => HsNames[h] == "CurrentValue").ToList();
+        var series = cur.Select(h => (H: h, B: block[h], V: rows.Where(r => r.H == h).OrderBy(r => r.T).ToList())).Where(x => x.V.Count > 0).ToList();
+        bool Varies((int H, int B, List<(double T, uint Actor, int H, float V)> V) x) => x.V.Select(r => r.V).Distinct().Count() > 2 && x.V.Max(r => r.V) <= 200;
+        var vary = series.Where(Varies).ToList();
+        var health = vary.FirstOrDefault(x => Math.Abs(x.V[0].V - 100) < 0.5 && x.V.Min(r => r.V) < 100);
+        var shield = vary.FirstOrDefault(x => x.H != health.H && x.V[0].V < 0.5 && x.V.Max(r => r.V) > 0);
+        if (health.V == null && vary.Count > 0) health = vary[0];
+        if (shield.V == null) shield = vary.FirstOrDefault(x => x.H != health.H);
+        HsNote = $"health set: {handles.Count} fields, current values at [{string.Join(",", series.Select(x => $"#{x.H}({x.V.Count}:{x.V[0].V:0}..{x.V.Max(r => r.V):0})"))}] -> health #{(health.V != null ? health.H : -1)}, shield #{(shield.V != null ? shield.H : -1)}";
+        foreach (var a in mine)
+        {
+            var list = new List<(double T, float? H, float? S)>();
+            if (health.V != null) list.AddRange(health.V.Where(r => r.Actor == a).Select(r => (r.T, (float?)r.V, (float?)null)));
+            if (shield.V != null) list.AddRange(shield.V.Where(r => r.Actor == a).Select(r => (r.T, (float?)null, (float?)r.V)));
+            if (list.Count == 0) continue;
+            if (!Hp.TryGetValue(a, out var hl)) Hp[a] = hl = new();
+            hl.AddRange(list); hl.Sort((x, y) => x.T.CompareTo(y.T));
+        }
+    }
     public readonly List<(double T, uint Ps)> Reboots = new();                          // a player's reboot counter went up
     public readonly Dictionary<int, (double X, double Y)> Vans = new();                   // reboot van locations
     private readonly Dictionary<uint, uint> _rebootCount = new();
@@ -1308,7 +1341,17 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
         if (group.Contains("HealthSet"))
         {
             RawHealth++;
-            if (RawHealthGroups.Add(group)) Debug?.Add($"{Now,8:0.0} health group not decoded: {group} .{field} {bits}b");
+            if (RawHealthGroups.Add(group)) Debug?.Add($"{Now,8:0.0} health group read raw: {group} .{field} {bits}b");
+            var hashAt = field.LastIndexOf('#');
+            if (bits == 32 && data.Length >= 4 && hashAt > 0 && int.TryParse(field[(hashAt + 1)..], out var hnd) && Channels[ch]?.ActorId is uint ha)
+            {
+                var v = BitConverter.ToSingle(data, 0);
+                if (float.IsFinite(v) && v >= 0 && v < 100000)
+                {
+                    HsNames[hnd] = field[..hashAt];
+                    RawHs.Add((Now, ha, hnd, v));
+                }
+            }
             return;
         }
         if (group.Contains("KeysAndLocks") || group.Contains("Lock_MapMarked") || group.Contains("Delilah_Vault"))

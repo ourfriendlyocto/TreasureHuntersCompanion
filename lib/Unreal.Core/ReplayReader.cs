@@ -1573,6 +1573,7 @@ public abstract class ReplayReader<T> where T : Replay, new()
                     continue;
                 }
                 var name = group.IsValidIndex(handle) ? group.NetFieldExports[handle]?.Name ?? $"#{handle}" : $"#{handle}";
+                if (group.PathName.Contains("HealthSet")) name += "#" + handle; // attribute sets repeat field names, so pass the handle too
                 RawProbe.Sink!(bunch.ChIndex, group.PathName, name, archive.ReadBits(numBits).ToArray(), (int)numBits);
             }
         }
