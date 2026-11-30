@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fortnite Treasure Hunters Companion</title>
-<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -2829,7 +2828,7 @@ function runCalc(){
   poll();
 })();
 
-// chests + routes from the Companion app (its web server, or its files when installed as a desktop app)
+// chests + routes from the Companion app
 function applyAppData(d){
         // chests tab
         const ms=ccFromJson({Matches:d.chests||[]}).sort((a,b)=>new Date(b.t)-new Date(a.t));
@@ -2844,51 +2843,8 @@ function applyAppData(d){
             if(!(document.activeElement&&document.activeElement.id==="mmNote")){ $("mmOut").innerHTML=""; renderMap(); } } }
 }
 
-// ---- installed as a desktop app (Claude desktop app): read the Companion app's own files ----
-var DESK=null, COSDATA={}; // var: used by renders that run before this line
-// outfit icons: the exe serves them; the desktop app reads them from the Companion's cosmetics folder
-function cosSrc(id){ if(!id) return ""; if(IS_APP) return "/api/cos/"+encodeURIComponent(id); if(!DESK) return "";
-  if(COSDATA[id]!==undefined) return COSDATA[id]||"";
-  COSDATA[id]=""; DESK.fs.readFile(`${DESK.home}/cosmetics/${String(id).replace(/[<>:"/\\|?*]/g,"_")}.png`,"base64").then(b=>{ COSDATA[id]="data:image/png;base64,"+b;
-    clearTimeout(cosSrc._t); cosSrc._t=setTimeout(()=>{ if(cc) renderCC(); if(mm&&mm.matches&&mm.matches.length&&!(document.activeElement&&document.activeElement.id==="mmNote")){ $("mmOut").innerHTML=""; renderMap(); } },300); }).catch(()=>{});
-  return ""; }
-(async()=>{
-  if(IS_APP||!window.claude||!window.claude.use) return;
-  let desktop=null; try{ desktop=await window.claude.use("desktop"); }catch(e){}
-  const stat=[...document.querySelectorAll(".appstat")], say=h=>stat.forEach(el=>{ el.style.display=""; el.innerHTML=h; });
-  if(!desktop||!desktop.fs){
-    // in the browser: offer to install it as a desktop app
-    let st="unavailable"; try{ st=await desktop?.install.state(); }catch(e){}
-    if(st==="available"){ document.querySelectorAll(".noapp.row").forEach(row=>{ const b=document.createElement("button"); b.className="ghostbtn deskinst"; b.textContent="🖥️ Install as a desktop app";
-      b.title="Then it reads your Companion app's data by itself, no importing"; b.onclick=()=>desktop.install.request().catch(()=>{}); row.appendChild(b); }); }
-    return; }
-  document.querySelectorAll(".noapp").forEach(el=>el.style.display="none");
-  try{ const c=document.createElement("canvas"); c.width=c.height=256; const g=c.getContext("2d"); const im=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=ITEMS.find(i=>i.id==="pirate").img; });
-    g.fillStyle="#1b2a7a"; g.beginPath(); g.roundRect(0,0,256,256,56); g.fill(); g.drawImage(im,28,28,200,200); desktop.app.dock.setIcon(c.toDataURL("image/png")).catch(()=>{}); }catch(e){}
-  const start=async()=>{
-    let home; try{ home=(await desktop.os.homedir()).replace(/\\/g,"/")+"/AppData/Local/TreasureHuntersCompanion"; }catch(e){ home="~/AppData/Local/TreasureHuntersCompanion"; }
-    DESK={fs:desktop.fs, home};
-    // the Fortnite font, if you put one in the Companion's folder
-    try{ const f=(await desktop.fs.readdir(home)).find(e=>e.isFile&&/\.(otf|ttf)$/i.test(e.name)); if(f){ const b=await desktop.fs.readFile(`${home}/${f.name}`,"base64"); useFont(`data:font/${/otf$/i.test(f.name)?"otf":"ttf"};base64,${b}`,false); } }catch(e){}
-    let last="";
-    const read=async()=>{
-      try{
-        const [a,b]=await Promise.all([desktop.fs.stat(`${home}/chests.json`),desktop.fs.stat(`${home}/paths.json`)]);
-        const key=a.mtimeMs+"|"+b.mtimeMs;
-        if(key!==last){ last=key;
-          const chests=JSON.parse(await desktop.fs.readFile(`${home}/chests.json`,"utf8")), paths=JSON.parse(await desktop.fs.readFile(`${home}/paths.json`,"utf8"));
-          applyAppData({chests:chests.Matches||[], paths}); }
-        say(`🟢 Reading the Companion app's files · ${cc?fmt(cc.matches.length):0} matches · updated ${new Date(Math.max(a.mtimeMs,b.mtimeMs)).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}. Keep the Companion app running to pick up new games.`);
-      }catch(e){ say(String(e&&e.message||"").startsWith("ENOENT")?"⚠️ No Companion data yet. Run the Treasure Hunters Companion app once so it can read your replays.":`⚠️ Can't read the Companion app's files: ${esc(e&&e.message||e)}`); }
-      setTimeout(read,8000); };
-    read(); };
-  let fa="unavailable"; try{ fa=await desktop.permissions.state("full-access"); }catch(e){}
-  if(fa==="granted") start();
-  else { say(`🖥️ To show your matches, this app needs to read the Companion app's data on this PC. <button class="mmbtn" id="deskAllow">Allow access</button>${fa==="denied"?` <button class="mmbtn" id="deskManage">Permissions…</button>`:""}`);
-    if($("deskAllow")) $("deskAllow").onclick=async()=>{ try{ const r=await desktop.permissions.request(["full-access"]); if(r["full-access"]==="granted") start(); else say("⚠️ Access wasn't allowed, so your matches can't be shown here. You can still use the Companion app itself."); }catch(e){ say(`⚠️ ${esc(e.message||e)}`); } };
-    if($("deskManage")) $("deskManage").onclick=()=>desktop.permissions.manage().catch(()=>{}); }
-})();
-
+// outfit icons come from the PC app
+function cosSrc(id){ return id&&IS_APP?"/api/cos/"+encodeURIComponent(id):""; }
 </script>
 </body>
 </html>
