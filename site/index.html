@@ -416,15 +416,26 @@ body.mmfs .mmstage .mmctl{padding:0 10px}
 body.mmfs .mmfsx{display:block;position:absolute;top:10px;right:10px;z-index:5}
 body.mmfs :has(> .mmstage), body.mmfs :has(.mmstage){transform:none!important;filter:none!important;backdrop-filter:none!important;contain:none!important;animation:none!important;z-index:auto!important;will-change:auto!important}
 body.mmfs .mmstage .mmctl{justify-content:center;margin:0}
-.mmgrid{display:grid;grid-template-columns:minmax(330px,1fr) minmax(0,2.3fr);grid-template-rows:auto 1fr;grid-template-areas:"a s" "b s";gap:0 18px;align-items:start}
-.mmgrid .mmleft{grid-area:a;min-width:0}
-.mmgrid .mmleft.mmlb{grid-area:b}
-.mmgrid .mmright{grid-area:s;position:sticky;top:8px;min-width:0}
-.mmgrid .mmright .mapwrap{aspect-ratio:auto;height:var(--mmside,calc(100vh - 380px));max-height:none;min-height:300px;margin-top:0}
+/* Match Map: the whole window. Left: match info (scrolls on its own). Right: the map from top to bottom, controls under it. */
+.mmgrid{display:grid;grid-template-columns:minmax(340px,31%) minmax(0,1fr);gap:0 14px;height:var(--mmh,calc(100vh - 160px))}
+.mmgrid .mmleft{min-width:0;min-height:0;overflow-y:auto;padding-right:8px;scrollbar-width:thin}
+.mmgrid .mmright{min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
+.mmgrid .mmright .mmstage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px}
+.mmgrid .mmright .mapwrap{flex:1 1 auto;min-height:0;height:auto;aspect-ratio:auto;max-height:none;margin:0}
+.mmgrid .mmright .mmctl{margin:0}
 .mmgrid .mmleft .tips{grid-template-columns:1fr}
-.mmgrid .mmlb{display:flex;flex-direction:column}
-.mmgrid .mmlb .mmleg{order:99;margin-top:10px}
-@media (max-width:1000px){ .mmgrid{display:block} .mmgrid .mmright{position:static} .mmgrid .mmright .mapwrap{aspect-ratio:1146/1175;height:auto;max-height:max(320px, calc(100vh - 150px));margin-top:10px} }
+.mmgrid .mmleft .mmleg{margin-top:10px}
+body.mmwide[data-tab="match-map"]{overflow:hidden}
+body.mmwide[data-tab="match-map"] .wrap{max-width:100%;padding-bottom:0}
+body.mmwide[data-tab="match-map"] details[data-sec="match-map"]{margin:0;padding:10px 12px}
+body.mmwide[data-tab="match-map"] details[data-sec="match-map"]>summary{display:none}
+body.mmwide[data-tab="match-map"] .wrap{padding-top:10px}
+body.mmwide[data-tab="match-map"] .tabs{margin-bottom:10px}
+.mmgrid .mmpick .mmsel{flex:1 1 100%;min-width:0;width:100%;max-width:100%}
+.mmgrid .mmright .mmctl{gap:5px}
+.mmgrid .mmright .mmbtn{padding:6px 10px;font-size:13px}
+.mmgrid .mmright .mmtog .note{display:none}
+@media (max-width:1000px){ .mmgrid{display:block;height:auto} .mmgrid .mmleft{overflow:visible} .mmgrid .mmright .mapwrap{aspect-ratio:1146/1175;height:auto;max-height:max(320px, calc(100vh - 150px));margin-top:10px} }
 .mmmore{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .mapwrap{position:relative;display:grid;margin:10px 0 0;width:100%;border-radius:12px;overflow:auto;aspect-ratio:1146/1175;max-height:max(320px, calc(100vh - 150px));overscroll-behavior:contain;touch-action:pan-x pan-y;background:#0a1433;border:1px solid var(--line);-webkit-overflow-scrolling:touch}
 .mapinner{position:relative;margin:auto;aspect-ratio:1146/1175}
@@ -1360,12 +1371,14 @@ let mmSpeed=30, mmFollow=true; try{ mmSpeed=+localStorage.getItem("fnMapSpeed")|
 function mapFitW(){ const w=$("mmWrap"); if(!w) return Math.min((document.querySelector(".mm")||document.body).clientWidth||360, Math.max(320,innerHeight-150)*MAPW/MAPH);
   return Math.max(60, Math.min(w.clientWidth, w.clientHeight*MAPW/MAPH)); }
 // "Map on the right": size the map so the map, play bar and buttons all fit on screen without scrolling
-function sideFit(){ const st=$("mmStage"); if(!mmSide||!st||mmFs||innerWidth<=1000) return;
-  const ctl=[...st.children].filter(c=>c.id!=="mmWrap"&&c.offsetParent).reduce((a,c)=>a+c.offsetHeight+8,0);
-  const top=Math.max(8, st.getBoundingClientRect().top+scrollY); // where the map starts on the page
-  document.body.style.setProperty("--mmside",Math.max(300, innerHeight-top-ctl-20)+"px"); }
+// wide windows: the Match Map fills the window under the tabs, no page scrolling
+function sideFit(){ const wide=innerWidth>1000; document.body.classList.toggle("mmwide",wide);
+  const g=document.querySelector(".mmgrid"); if(!g||!wide||mmFs) return;
+  const top=g.getBoundingClientRect().top+scrollY; document.body.style.setProperty("--mmh",Math.max(420, innerHeight-top-14)+"px"); }
 function applyMapSize(){ const i=$("mmInner"); if(i) i.style.width=(mmZoom*mapFitW())+"px"; }
-addEventListener("resize",()=>{ if(!$("mmInner")) return; sideFit(); applyMapSize(); clearTimeout(applyMapSize._t); applyMapSize._t=setTimeout(()=>{ renderMap(); hdUpdate(); },120); });
+addEventListener("resize",()=>{ if(!$("mmInner")) return;
+  const wide=innerWidth>1000; if(wide!==document.body.classList.contains("mmwide")){ document.body.classList.toggle("mmwide",wide); $("mmOut").innerHTML=""; renderMap(); return; }
+  sideFit(); applyMapSize(); clearTimeout(applyMapSize._t); applyMapSize._t=setTimeout(()=>{ renderMap(); hdUpdate(); },120); });
 function followMe(){ const wrap=$("mmWrap"), inner=$("mmInner"); if(!wrap||!inner||!mmHere||mmZoom<1.2) return;
   const sx=inner.offsetLeft+mmHere[0]/MAPW*inner.clientWidth, sy=inner.offsetTop+mmHere[1]/MAPH*inner.clientHeight, mx=wrap.clientWidth*.3, my=wrap.clientHeight*.3;
   if(sx<wrap.scrollLeft+mx||sx>wrap.scrollLeft+wrap.clientWidth-mx) wrap.scrollLeft=sx-wrap.clientWidth/2;
@@ -1374,7 +1387,7 @@ let mmSimple=false; try{ mmSimple=localStorage.getItem("fnMapSimple")==="1"; }ca
 let mmStorm=true; try{ mmStorm=localStorage.getItem("fnMapStorm")!=="0"; }catch(e){}
 const SQUAD_COLORS=["#3ef0ff","#ff5ad1","#a8ff3e","#ffa23e"];
 let mmSquad=true; try{ mmSquad=localStorage.getItem("fnMapSquad")!=="0"; }catch(e){}
-let mmSide=false; try{ mmSide=localStorage.getItem("fnMapLayout")==="side"; }catch(e){}
+let mmSide=true; // map on the right is the only layout now (narrow windows stack it)
 let mmEmotes=true; try{ mmEmotes=localStorage.getItem("fnMapEmotes")!=="0"; }catch(e){}
 let mmFavOnly=false; let FAVS=new Set(); try{ FAVS=new Set(JSON.parse(localStorage.getItem("fnFavs")||"[]")); }catch(e){}
 function isFav(file){ return !!file&&FAVS.has(file); }
@@ -1745,6 +1758,8 @@ function renderMap(exp){
   $("mmSimple").onclick=()=>{ mmSimple=!mmSimple; try{localStorage.setItem("fnMapSimple",mmSimple?"1":"0")}catch(e){} $("mmSimple").classList.toggle("on",mmSimple); renderMap(); };
   $("mmSave").onclick=saveMapImage;
   $("mmGif").onclick=saveMapGif;
+  if(innerWidth>1000){ const L=document.querySelector(".mmgrid > .mmleft"), B=document.querySelector(".mmgrid > .mmlb");
+    if(L&&B){ const leg=B.querySelector(".mmleg"); while(B.firstChild) L.appendChild(B.firstChild); if(leg) L.appendChild(leg); B.remove(); } }
   sideFit();
   { const before=$("mmInner").clientWidth; applyMapSize(); if(Math.abs($("mmInner").clientWidth-before)>2) requestAnimationFrame(()=>renderMap()); }
   wireZoom(); hdUpdate(); spotsUpdate(ik, m); timelineMark(tc);
@@ -2294,11 +2309,6 @@ function renderSettings(){
         <span class="ccrange">${on("setEstOn",inclEst,"On")}${on("setEstOff",!inclEst,"Off")}</span></div>
     </div>
     <div class="setsec">
-      <div class="lbl">Match Map</div>
-      <div class="setrow"><span>Map display<span class="sd">"Map on the right" keeps the map on screen while you scroll through the squad, timeline and route tips on the left (wide screens only).</span></span>
-        <span class="ccrange">${on("setLayStack",!mmSide,"Map below")}${on("setLaySide",mmSide,"Map on the right")}</span></div>
-    </div>
-    <div class="setsec">
       <div class="lbl">Keyboard shortcuts (Match Map)</div>
       <div class="setrow"><span>Shortcuts<span class="sd">Click a key to change it, then press the new key (Esc cancels). They don't fire while you're typing in a box.</span></span>
         <span class="ccrange">${on("setKeysOn",keysOn,"On")}${on("setKeysOff",!keysOn,"Off")}<button class="mmbtn" id="setKeysReset">Reset keys</button></span></div>
@@ -2326,8 +2336,7 @@ function renderSettings(){
   b("setKeysOn",()=>{ keysOn=true; try{localStorage.setItem("fnKeysOn","1")}catch(e){} }); b("setKeysOff",()=>{ keysOn=false; try{localStorage.setItem("fnKeysOn","0")}catch(e){} });
   b("setKeysReset",()=>{ KEYS={}; keyCapture=null; try{localStorage.removeItem("fnKeys")}catch(e){} });
   document.querySelectorAll("#setOut .keyb").forEach(el=>el.onclick=()=>{ keyCapture=keyCapture===el.dataset.key?null:el.dataset.key; renderSettings(); });
-  const setLay=v=>{ mmSide=v; try{ localStorage.setItem("fnMapLayout",v?"side":"stack"); }catch(e){} if($("mmOut")) $("mmOut").innerHTML=""; if(mm&&mm.matches&&mm.matches.length) renderMap(); };
-  b("setLayStack",()=>setLay(false)); b("setLaySide",()=>setLay(true));
+
   [1,2,3].forEach(v=>b("setImg"+v,()=>{ imgScale=v; try{ localStorage.setItem("fnImgScale",v); }catch(e){} }));
   [560,720,900].forEach(v=>b("setGif"+v,()=>{ gifW=v; try{ localStorage.setItem("fnGifW",v); }catch(e){} }));
   b("setSqOn",()=>setInclSquad(true)); b("setSqOff",()=>setInclSquad(false));
@@ -2358,7 +2367,7 @@ setTimeout(()=>{
     if(push && location.hash!=="#"+tab){ try{ history.replaceState(null,"","#"+tab); }catch(e){ location.hash=tab; } }
     if(tab==="settings") renderSettings();
     if(tab==="tracker") renderTracker();
-    if(tab==="match-map"){ $("mmOut").innerHTML=""; renderMap(); } // map needs its real width to size lines and pins
+    if(tab==="match-map"){ if(innerWidth>1000) scrollTo(0,0); $("mmOut").innerHTML=""; renderMap(); } // map needs its real width to size lines and pins
     else stopPlay();
     window.scrollTo({top:0});
   }
