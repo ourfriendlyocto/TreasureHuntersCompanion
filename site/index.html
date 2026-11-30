@@ -440,6 +440,11 @@ body.mmwide[data-tab="match-map"] details[data-sec="match-map"]{margin:0;padding
 body.mmwide[data-tab="match-map"] .wrap{padding-left:10px;padding-right:10px}
 body.mmwide[data-tab="match-map"] details[data-sec="match-map"]>summary{display:none}
 body.mmwide[data-tab="match-map"] .wrap{padding-top:10px}
+/* web version: the import/demo buttons become a small row above the two sides */
+body.mmwide[data-tab="match-map"] .mm > .note.noapp{display:none!important}
+body.mmwide[data-tab="match-map"] .mm > .row.noapp{justify-content:flex-start;align-items:center;margin:0 0 10px!important;gap:8px!important}
+body.mmwide[data-tab="match-map"] .mm > .row.noapp .calcbtn{flex:0 0 auto!important;width:auto;margin:0;padding:6px 14px;font-size:14px;border-radius:9px;box-shadow:none}
+body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6px 12px}
 body.mmwide[data-tab="match-map"] .tabs{margin-bottom:10px}
 .mmgrid .mmpick .mmsel{flex:1 1 100%;min-width:0;width:100%;max-width:100%}
 .mmgrid .mmright .mmctl{gap:5px}
