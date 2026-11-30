@@ -22,7 +22,7 @@ body{
              linear-gradient(180deg,var(--bg2),var(--bg1) 60%);
   background-attachment:fixed;
 }
-.wrap{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+.wrap{max-width:none;margin:0;padding:10px 10px 60px} /* every page uses the full window width */
 h1{font-family:var(--fnf);font-weight:400;letter-spacing:1px;margin:4px 0 2px;
    font-size:clamp(28px,6vw,46px);line-height:1;color:#fff;text-shadow:0 3px 0 #0a1440,0 0 24px #4a7bff88}
 h1 span{color:var(--yellow)}
@@ -222,7 +222,6 @@ video{width:100%;border-radius:12px;background:#000;display:block;box-shadow:0 1
 
 
 /* one-screen layout */
-.wrap{max-width:980px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .top h1{font-size:clamp(24px,5vw,38px);margin:0}
 .apptitle{font-size:clamp(24px,4.5vw,36px);margin:0;text-align:left}
@@ -436,9 +435,7 @@ body.mmfs .mmctltog{display:none}
 body.mmwide[data-tab="match-map"]{overflow:hidden}
 body.mmwide[data-tab="match-map"] .wrap{max-width:100%;padding-bottom:0}
 body.mmwide[data-tab="match-map"] details[data-sec="match-map"]{margin:0;padding:0;background:none;border:none;box-shadow:none;border-radius:0;backdrop-filter:none}
-body.mmwide[data-tab="match-map"] .wrap{padding-left:10px;padding-right:10px}
 body.mmwide[data-tab="match-map"] details[data-sec="match-map"]>summary{display:none}
-body.mmwide[data-tab="match-map"] .wrap{padding-top:10px}
 /* web version: the import/demo buttons become a small row above the two sides */
 body.mmwide[data-tab="match-map"] .mm > .note.noapp{display:none!important}
 body.mmwide[data-tab="match-map"] .mm > .row.noapp{justify-content:flex-start;align-items:center;margin:0 0 10px!important;gap:8px!important}
@@ -521,7 +518,7 @@ body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6p
 .lo img{width:52px;height:52px}
 .lo b{font-size:15px}
 /* the Match Map gets most of the screen */
-body[data-tab="match-map"] .wrap{max-width:min(2400px,100%)}
+
 /* recent replays: squad outfits */
 .ccm{cursor:pointer}
 .ccm:hover{border-color:#3ec5ff}
