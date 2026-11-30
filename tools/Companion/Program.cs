@@ -16,7 +16,7 @@ using Unreal.Core.Contracts;
 using Unreal.Core.Models;
 using Unreal.Core.Models.Enums;
 
-const int CacheVersion = 20; // 20: health from FortHealthSet; 19: rifts; 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
+const int CacheVersion = 21; // 21: rift vs launch pad; 20: health from FortHealthSet; 19: rifts; 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
 // 4: downs, keys, kill feed timing
 const int FirstPort = 47123;
 
@@ -1013,6 +1013,7 @@ static class PathRead
             foreach (var u in ups)
             {
                 double? nh = u.H ?? h, ns = u.S ?? sh;
+                if (nh != null && ns == null && sh == null) ns = 0;   // shield not in the replay (yet): treat it as empty
                 if (h == null || sh == null || u.T < landT || KnockedNear(u.T)) { h = nh; sh = ns; continue; }
                 double dH = (nh ?? h.Value) - h.Value, dS = (ns ?? sh.Value) - sh.Value;
                 var wasDead = h <= 0;
@@ -1021,7 +1022,7 @@ static class PathRead
                 double lossH = Math.Max(0, -dH), lossS = Math.Max(0, -dS), gainH = Math.Max(0, dH), gainS = Math.Max(0, dS);
                 if (lossH + lossS > 0)
                 {
-                    if (lossH + lossS <= 12 && InStorm(u.T, at.X, at.Y)) { stormTicks++; }
+                    if ((lossH + lossS <= 12 && InStorm(u.T, at.X, at.Y)) || lossH + lossS <= 2) { stormTicks++; }   // storm (and other tick damage)
                     else if (dmgList.Count > 0 && u.T - dmgList[^1][0] < 1.5) { dmgList[^1][3] += lossH; dmgList[^1][4] += lossS; }
                     else dmgList.Add(new[] { u.T, at.X, at.Y, lossH, lossS });
                 }
@@ -1167,6 +1168,7 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
     private readonly Dictionary<uint, (bool sky, bool chute, bool car, bool dbno, bool zip)> _flags = new();
     public readonly List<(double T, uint Pawn)> ShockHolds = new();                       // shockwave items in someone's hands
     public readonly List<(double T, double X, double Y, double Z)> ShockBlasts = new();   // shockwave projectiles / blasts that showed up
+    public readonly List<(double T, double X, double Y, string Name)> RiftActors = new();   // rift portals (map rifts, Rift-to-Go)
     public readonly Dictionary<uint, List<double>> PadLaunch = new();                      // when a pawn got launched by a launch pad
     private readonly HashSet<uint> _shockChannels = new();
     public readonly List<(double T, double W)> WorldTimes = new();
@@ -1265,9 +1267,10 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
             if (!landed || a.Phase is 1 or 2 || b.T - a.T > 3) continue;
             var up = outp.Skip(i).TakeWhile(q => q.T - a.T <= 3).Select(q => q.Z).DefaultIfEmpty(b.Z).Max() - a.Z;
             if (!(b.Phase == 1 || up > 6000)) continue;
-            if (pads.Any(p => p >= a.T - 1 && p <= a.T + 3) && b.Phase != 1) continue;
             if (rifts.Count > 0 && a.T - rifts[^1] < 15) continue;
-            rifts.Add(a.T); ev.Add((a.T, a.X, a.Y, "rift"));
+            // a rift only counts with a rift portal right there; otherwise it was a launch pad (or another launcher)
+            var portal = RiftActors.Any(r => r.T <= a.T + 3 && Math.Sqrt((r.X - a.X) * (r.X - a.X) + (r.Y - a.Y) * (r.Y - a.Y)) < 3000);
+            rifts.Add(a.T); ev.Add((a.T, a.X, a.Y, portal ? "rift" : "launchpad"));
         }
         for (int i = 0; i < outp.Count; i++)
         {
@@ -1278,7 +1281,7 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
             while (j < outp.Count && outp[j].T - a.T <= 1.2) { if (outp[j].Z > peak) { peak = outp[j].Z; pk = j; } j++; }
             if (peak - a.Z < 600) continue;              // rose 6 m+ in about a second
             var t = a.T;
-            if (pads.Any(p => p >= t - 1 && p <= t + 3)) { ev.Add((t, a.X, a.Y, "launchpad")); i = pk; continue; }
+            if (pads.Any(p => p >= t - 1 && p <= t + 3)) { if (!ev.Any(e => Math.Abs(e.T - t) < 4)) ev.Add((t, a.X, a.Y, "launchpad")); i = pk; continue; }
             bool shock = holds.Any(h => h >= t - 10 && h <= t + 0.5)
                 || ShockBlasts.Any(b => b.T >= t - 2 && b.T <= t + 1 && Math.Abs(b.X - a.X) < 1500 && Math.Abs(b.Y - a.Y) < 1500);
             if (!shock) { i = pk; continue; }
@@ -1415,6 +1418,8 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
         var nm = _chanName[channelIndex];
         if (Debug != null) Debug.Add($"{Now,8:0.0} open  #{channelIndex} {nm}{(ch?.Actor?.Location is { } al ? $" at {al.X:0},{al.Y:0},{al.Z:0}" : "")}");
         if (DoorLike.IsMatch(nm)) DoorEvents.Add((Now, "open", nm));
+        if (nm.Contains("RiftPortal") || (nm.Contains("Rift") && !nm.Contains("Drift") && !nm.Contains("Thrift") && !nm.Contains("Anomal") && nm.StartsWith("B")))
+        { var rl = ch?.Actor?.Location; if (rl != null && (rl.X != 0 || rl.Y != 0)) RiftActors.Add((Now, rl.X, rl.Y, nm)); }
         if (PathRead.LootKind(nm) is string lk) { var al2 = ch?.Actor?.Location; LootActors[channelIndex] = (lk, Now, al2?.X ?? 0, al2?.Y ?? 0); }
         if (nm.Contains("Prj") && PathRead.IsShockName(nm) && ch?.Actor?.Location is { } sl) ShockBlasts.Add((Now, sl.X, sl.Y, sl.Z));
     }
