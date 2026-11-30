@@ -16,7 +16,7 @@ using Unreal.Core.Contracts;
 using Unreal.Core.Models;
 using Unreal.Core.Models.Enums;
 
-const int CacheVersion = 16; // 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
+const int CacheVersion = 17; // 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
 // 4: downs, keys, kill feed timing
 const int FirstPort = 47123;
 
@@ -135,7 +135,7 @@ void Scan()
         var cc = entry["chests"];
         Log(entry["error"] is JsonNode err
             ? $"    {f.Name}: couldn't read ({err})"
-            : $"    {f.Name}: {(int?)cc?["ChestsOpened"] ?? 0} chests, {((entry["path"]?["path"] as JsonArray)?.Count ?? 0)} path points, {PathRead.StormNote}, {PathRead.KeyNote}, {PathRead.MoveNote}, {PathRead.CosNote} ({sw.Elapsed.TotalSeconds:0}s)");
+            : $"    {f.Name}: {(int?)cc?["ChestsOpened"] ?? 0} chests, {((entry["path"]?["path"] as JsonArray)?.Count ?? 0)} path points, {PathRead.StormNote}, {PathRead.KeyNote}, {PathRead.MoveNote}, {PathRead.ExtraNote}, {PathRead.CosNote} ({sw.Elapsed.TotalSeconds:0}s)");
     }
     lock (gate) { busy = false; current = null; stamp++; }
     WriteExports();
@@ -565,7 +565,7 @@ static class Ui
 // ======================================================================================
 static class PathRead
 {
-    public static string StormNote = "", KeyNote = "", CosNote = "", MoveNote = "";
+    public static string StormNote = "", KeyNote = "", CosNote = "", MoveNote = "", ExtraNote = "";
     public static string? DebugDir; public static int DebugWritten;   // debug dumps for the newest few replays
 
     // "/Game/.../Character_Foo.Character_Foo" -> "Character_Foo"
@@ -585,12 +585,39 @@ static class PathRead
     static readonly System.Text.RegularExpressions.Regex ShockItem = new(@"Shock_?Grenade|Shock_?[Ww]ave|Overdrive", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     public static bool IsShockName(string name) => ShockItem.IsMatch(name);
     static string LastPart(string path) => path[(path.LastIndexOf('/') + 1)..];
+    // things you heal with (held in your hands like a weapon)
+    static readonly System.Text.RegularExpressions.Regex HealItem = new(@"Bandage|Medkit|MedKit|Med_?Mist|Shield|Slurp|PurpleStuff|ChugJug|Chug_?Jug|ChugSplash|Splash|Flopper|SmallFry|Fish|FlowBerry|Potion|Keg|Heal|Medallion", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    public static bool IsHealName(string name) => HealItem.IsMatch(name) && !name.Contains("Prj") && !ShockItem.IsMatch(name) && !name.Contains("Riot");
+    public static string HealLabel(string raw)
+    {
+        var n = raw.ToLowerInvariant();
+        if (n.Contains("bandage")) return "Bandages";
+        if (n.Contains("medmist") || n.Contains("med_mist")) return "Med Mist";
+        if (n.Contains("medkit")) return "Med Kit";
+        if (n.Contains("chugsplash") || n.Contains("splash")) return "Chug Splash";
+        if (n.Contains("chug")) return "Chug Jug";
+        if (n.Contains("slurp") || n.Contains("purplestuff")) return "Slurp Juice";
+        if (n.Contains("keg")) return "Shield Keg";
+        if (n.Contains("smallfry")) return "Small Fry";
+        if (n.Contains("flopper") || n.Contains("fish")) return "Flopper";
+        if (n.Contains("flowberry")) return "Flowberry";
+        if (n.Contains("shieldsmall") || n.Contains("minishield") || n.Contains("small")) return "Small Shield Potion";
+        if (n.Contains("shield")) return "Shield Potion";
+        var t = raw; foreach (var pre in new[] { "WID_", "B_", "Athena_", "Consumable_", "ConsumableSmall_" }) if (t.StartsWith(pre)) t = t[pre.Length..];
+        t = System.Text.RegularExpressions.Regex.Replace(t.Replace("_C", "").Replace('_', ' '), "([a-z])([A-Z])", "$1 $2");
+        return t.Trim();
+    }
+    static readonly System.Text.RegularExpressions.Regex LootActor = new(@"SupplyDrop|Llama");
+    public static string? LootKind(string name) => !LootActor.IsMatch(name) || name.Contains("Balloon") || name.Contains("Spawner") || name.Contains("Prj") || name.Contains("Pickup") || name.Contains("Default__") ? null
+        : name.Contains("Llama") ? "llama" : "drop";
     // drivable things: cars ("Valet_..."), boats, bikes... but not their spawners or static props
     static bool IsVehicle(string name) => (name.Contains("Vehicle") || name.StartsWith("Valet_")) && name.EndsWith("_C")
         && !name.Contains("Spawner") && !name.Contains("_Static") && !name.Contains("Component") && !name.Contains("Default__");
+    const string LlamaPath = "/Game/Athena/SupplyDrops/Llama/AthenaSupplyDrop_Llama.AthenaSupplyDrop_Llama_C";
+    const string DropPath = "/Game/Athena/SupplyDrops/AthenaSupplyDrop.AthenaSupplyDrop_C";
     public static JsonObject? ReadOne(Stream stream, FileInfo f, ChestCounter.MatchRecord? rec)
     {
-        MoveNote = "moves: not read";
+        MoveNote = "moves: not read"; ExtraNote = "";
         PathReader reader;
         FortniteReplay replay;
         var start = stream.Position;
@@ -598,6 +625,8 @@ static class PathRead
         var prevAlias = Unreal.Core.NetFieldParser.AliasResolver;
         Unreal.Core.NetFieldParser.AliasResolver = p =>
             prevAlias?.Invoke(p) ?? (LastPart(p) is var lp && (lp.StartsWith("B_") || lp.StartsWith("WID_")) && !lp.Contains("Prj") && (IsKeyName(lp) || IsShockName(lp)) ? GenericWeapon.GroupPath
+                : (lp.StartsWith("B_") || lp.StartsWith("WID_")) && IsHealName(lp) ? GenericWeapon.GroupPath
+                : LootKind(lp) is string lk && lp.EndsWith("_C") ? (lk == "llama" ? LlamaPath : DropPath) is var lpth && lpth != p ? lpth : null
                 : IsVehicle(lp) ? GenericVehicle.GroupPath : null);
         var prevFilter = Unreal.Core.RawProbe.Filter; var prevSink = Unreal.Core.RawProbe.Sink;
         PathReader? cur = null;
@@ -781,7 +810,7 @@ static class PathRead
 
         // storm phases on the replay clock: [start, end, fromX, fromY, fromR, toX, toY, toR]
         // each phase shrinks from where the previous one ended to its "next" circle
-        var zones = new JsonArray();
+        var zones = new JsonArray(); var zl = new List<double[]>();
         (double x, double y, double r)? prevTo = null;
         foreach (var q in reader.Zones.Values.OrderBy(q => q.Finish))
         {
@@ -794,6 +823,7 @@ static class PathRead
             if (from == null) continue;
             var fr = from.Value;
             double zStart = q.Start > 0 && q.Start <= q.Finish ? q.Start : q.Finish;
+            zl.Add(new[] { zStart + off, q.Finish + off, fr.x, fr.y, fr.r, to.x, to.y, to.r });
             zones.Add(new JsonArray(Math.Round(zStart + off, 1), Math.Round(q.Finish + off, 1),
                 Math.Round(fr.x), Math.Round(fr.y), Math.Round(fr.r), Math.Round(to.x), Math.Round(to.y), Math.Round(to.r)));
         }
@@ -810,6 +840,7 @@ static class PathRead
         // everyone in the squad with their samples, for working out who rebooted whom
         uint myPsR = recorder is uint recR ? recR : pawns.Select(pw => reader.PawnState.TryGetValue(pw, out var psR) ? psR : 0u).FirstOrDefault(x => x != 0);
         var crew = new List<(string Name, uint Ps, List<Sample> Pts, bool Me)> { (owner?.PlayerName ?? "You", myPsR, pts, true) };
+        var squadActors = new HashSet<uint>(pawns); if (myPsR != 0) squadActors.Add(myPsR);
         // newer replays: each player state carries the outfit it wears (other slots aren't in the replay)
         {
             var cos = owner?.Cosmetics;
@@ -831,6 +862,7 @@ static class PathRead
                 (mpts, mMoves) = reader.MarkMoves(mateActors, mpts);
                 var mEmotes = reader.Emotes(mateActors, mpts);
                 if (psa is uint psC) crew.Add((mate.PlayerName ?? "Teammate", psC, mpts, false));
+                foreach (var ma in mateActors) squadActors.Add(ma);
                 var mpath = new JsonArray(); Sample? ml = null;
                 foreach (var q in mpts)
                 {
@@ -875,6 +907,143 @@ static class PathRead
             }
         CosNote = $"outfit: {loadout?["outfit"]?["id"]?.ToString() ?? "not found"} (player states with outfits: {reader.OutfitGuid.Count})";
 
+        // ---- damage taken, heals, fights, llamas / supply drops, reboot cards ----
+        static Sample? At(List<Sample> l, double t)
+        {
+            if (l.Count == 0) return null;
+            int lo = 0, hi = l.Count - 1;
+            while (lo < hi) { var mid = (lo + hi) / 2; if (l[mid].T < t) lo = mid + 1; else hi = mid; }
+            return lo > 0 && Math.Abs(l[lo - 1].T - t) < Math.Abs(l[lo].T - t) ? l[lo - 1] : l[lo];
+        }
+        bool InStorm(double t, double x, double y)
+        {
+            double[]? c = null;
+            for (var i = 0; i < zl.Count; i++)
+            {
+                var z = zl[i];
+                if (t < z[0]) { if (i == 0 && t >= z[0] - 90) c = new[] { z[2], z[3], z[4] }; break; }
+                if (t <= z[1]) { var k = z[1] > z[0] ? (t - z[0]) / (z[1] - z[0]) : 1; c = new[] { z[2] + (z[5] - z[2]) * k, z[3] + (z[6] - z[3]) * k, z[4] + (z[7] - z[4]) * k }; break; }
+                c = new[] { z[5], z[6], z[7] };
+            }
+            return c != null && Math.Sqrt((x - c[0]) * (x - c[0]) + (y - c[1]) * (y - c[1])) > c[2];
+        }
+        var landT = pts.SkipWhile(p => p.Phase is not (1 or 2)).FirstOrDefault(p => p.Phase is 0 or 3)?.T ?? pts[0].T;
+        bool KnockedNear(double t) => pts.Any(p => p.Phase == 4 && Math.Abs(p.T - t) < 2.5);
+        var myElimTimes = elims.Concat(downs).Select(e => (double)e![0]!).ToList();
+        var dmgList = new List<double[]>(); var healList = new List<(double T, double X, double Y, double H, double S, string? Item)>();
+        int stormTicks = 0, hpUpdates = 0;
+        {
+            var ups = pawns.SelectMany(p => reader.Hp.TryGetValue(p, out var l) ? l : new List<(double T, float? H, float? S)>()).OrderBy(u => u.T).ToList();
+            hpUpdates = ups.Count;
+            double? h = null, sh = null;
+            foreach (var u in ups)
+            {
+                double? nh = u.H ?? h, ns = u.S ?? sh;
+                if (h == null || sh == null || u.T < landT || KnockedNear(u.T)) { h = nh; sh = ns; continue; }
+                double dH = (nh ?? h.Value) - h.Value, dS = (ns ?? sh.Value) - sh.Value;
+                var wasDead = h <= 0;
+                h = nh; sh = ns;
+                var at = At(pts, u.T)!;
+                double lossH = Math.Max(0, -dH), lossS = Math.Max(0, -dS), gainH = Math.Max(0, dH), gainS = Math.Max(0, dS);
+                if (lossH + lossS > 0)
+                {
+                    if (lossH + lossS <= 12 && InStorm(u.T, at.X, at.Y)) { stormTicks++; }
+                    else if (dmgList.Count > 0 && u.T - dmgList[^1][0] < 1.5) { dmgList[^1][3] += lossH; dmgList[^1][4] += lossS; }
+                    else dmgList.Add(new[] { u.T, at.X, at.Y, lossH, lossS });
+                }
+                if (gainH + gainS > 0 && !wasDead)
+                {
+                    var hold = reader.HealHolds.Where(x => pawns.Contains(x.Pawn) && x.T <= u.T + 0.5 && x.T >= u.T - 12).OrderBy(x => x.T).LastOrDefault();
+                    string? item = hold.Name != null ? PathRead.HealLabel(hold.Name) : myElimTimes.Any(e => u.T - e >= -0.5 && u.T - e < 4) ? "Siphon" : null;
+                    if (healList.Count > 0 && u.T - healList[^1].T < 2.5 && healList[^1].Item == item)
+                    { var lh = healList[^1]; healList[^1] = (u.T, lh.X, lh.Y, lh.H + gainH, lh.S + gainS, item); }
+                    else healList.Add((u.T, at.X, at.Y, gainH, gainS, item));
+                }
+            }
+        }
+        var damage = new JsonArray(); foreach (var d in dmgList) damage.Add(new JsonArray(Math.Round(d[0], 1), Math.Round(d[1]), Math.Round(d[2]), Math.Round(d[3]), Math.Round(d[4])));
+        var heals = new JsonArray(); foreach (var hh in healList) heals.Add(new JsonArray(Math.Round(hh.T, 1), Math.Round(hh.X), Math.Round(hh.Y), Math.Round(hh.H), Math.Round(hh.S), hh.Item));
+
+        // fights: around each hit you took, knock or elim, the enemies who came within 70 m
+        var fights = new JsonArray();
+        {
+            var marks = dmgList.Select(d => d[0]).Concat(myElimTimes).Where(t => t >= landT).OrderBy(t => t).ToList();
+            var wins = new List<(double A, double B)>();
+            foreach (var t in marks) { if (wins.Count > 0 && t - 8 <= wins[^1].B) wins[^1] = (wins[^1].A, t + 8); else wins.Add((t - 8, t + 8)); }
+            string NameOfPawn(uint pw) => reader.PawnState.TryGetValue(pw, out var ps) && reader.PsToPlayer.TryGetValue(ps, out var pid)
+                ? replay.PlayerData?.FirstOrDefault(x => x.Id == pid) is { } pdx ? pdx.PlayerName ?? (pdx.IsBot == true ? "Bot" : "Enemy") : "Enemy" : "Enemy";
+            foreach (var (a, b) in wins.Take(40))
+            {
+                var near = new List<(double D, uint Pw, List<Sample> L)>();
+                foreach (var (pw, l) in reader.Samples)
+                {
+                    if (squadActors.Contains(pw) || (reader.PawnState.TryGetValue(pw, out var pps) && squadActors.Contains(pps))) continue;
+                    var seg = l.Where(q => q.T >= a && q.T <= b).ToList(); if (seg.Count < 2) continue;
+                    var dmin = seg.Min(q => { var m = At(pts, q.T)!; return Math.Sqrt((q.X - m.X) * (q.X - m.X) + (q.Y - m.Y) * (q.Y - m.Y)); });
+                    if (dmin < 7000) near.Add((dmin, pw, seg));
+                }
+                if (near.Count == 0) continue;
+                var who = new JsonArray();
+                foreach (var e in near.OrderBy(n => n.D).Take(4))
+                {
+                    var line = new JsonArray(); Sample? lq = null;
+                    foreach (var q in e.L) { if (lq != null && q.T - lq.T < 0.5) continue; line.Add(new JsonArray(Math.Round(q.T, 1), Math.Round(q.X), Math.Round(q.Y))); lq = q; }
+                    who.Add(new JsonArray(NameOfPawn(e.Pw), line));
+                }
+                fights.Add(new JsonArray(Math.Round(a, 1), Math.Round(b, 1), who));
+            }
+        }
+
+        // llamas and supply drops someone in your squad opened (the replay's "opened" flag, else when it went away with you right there)
+        var loot = new JsonArray();
+        {
+            var flaggedKinds = reader.LootActors.Where(kv => reader.LootFlagged.ContainsKey(kv.Key)).Select(kv => kv.Value.Kind).ToHashSet();
+            foreach (var (ch, la) in reader.LootActors)
+            {
+                double? t = reader.LootFlagged.TryGetValue(ch, out var ft) ? ft : !flaggedKinds.Contains(la.Kind) && reader.LootClosed.TryGetValue(ch, out var ct) ? ct : null;
+                if (t is not double tt) continue;
+                var limit = reader.LootFlagged.ContainsKey(ch) ? 900 : 500;
+                (string Name, bool Me, Sample P)? best = null; double bd = limit;
+                foreach (var c in crew)
+                {
+                    var p = At(c.Pts, tt); if (p == null || Math.Abs(p.T - tt) > 3) continue;
+                    var d = la.X == 0 && la.Y == 0 ? (c.Me ? 0 : 1e9) : Math.Sqrt((p.X - la.X) * (p.X - la.X) + (p.Y - la.Y) * (p.Y - la.Y));
+                    if (d < bd) { bd = d; best = (c.Name, c.Me, p); }
+                }
+                if (best is not { } bw) continue;
+                loot.Add(new JsonArray(Math.Round(tt, 1), Math.Round(bw.P.X), Math.Round(bw.P.Y), la.Kind, bw.Me ? null : bw.Name, bw.Me));
+            }
+        }
+
+        // reboot cards: a squadmate's card that went away before it ran out = someone picked it up
+        var cards = new JsonArray();
+        foreach (var (t, ps, up) in reader.CardTaken)
+        {
+            var owner2 = crew.FirstOrDefault(c => c.Ps == ps && c.Ps != 0); if (owner2.Pts == null) continue;
+            var dead = owner2.Pts.LastOrDefault(q => q.T <= up + 1) ?? owner2.Pts.LastOrDefault(); if (dead == null) continue;
+            (string Name, bool Me, Sample P)? by = null; double bd = 2500;
+            foreach (var c in crew)
+            {
+                if (c.Ps == ps) continue;
+                var p = At(c.Pts, t); if (p == null || Math.Abs(p.T - t) > 4) continue;
+                var d = Math.Sqrt((p.X - dead.X) * (p.X - dead.X) + (p.Y - dead.Y) * (p.Y - dead.Y)); if (d < bd) { bd = d; by = (c.Name, c.Me, p); }
+            }
+            var spot = by?.P ?? dead;
+            cards.Add(new JsonArray(Math.Round(t, 1), Math.Round(spot.X), Math.Round(spot.Y), owner2.Me ? "you" : owner2.Name, by?.Name, by?.Me ?? false));
+        }
+        ExtraNote = $"health: {hpUpdates} updates for you, {damage.Count} hits taken, {stormTicks} storm ticks skipped, {heals.Count} heals ({reader.HealHolds.Count(x => pawns.Contains(x.Pawn))} heal items held); fights {fights.Count}; llamas/drops seen {reader.LootActors.Count} ({reader.LootFlagged.Count} flagged opened), {loot.Count} by your squad; reboot cards picked up {cards.Count}";
+        if (reader.Debug != null && DebugDir != null)
+            try
+            {
+                var lines = new List<string> { ExtraNote };
+                lines.AddRange(reader.CardLog);
+                foreach (var (ch, la) in reader.LootActors) lines.Add($"loot #{ch} {la.Kind} seen {la.T0:0.0}s at {la.X:0},{la.Y:0}; opened flag {(reader.LootFlagged.TryGetValue(ch, out var lf) ? lf.ToString("0.0") : "-")}; gone {(reader.LootClosed.TryGetValue(ch, out var lc) ? lc.ToString("0.0") : "-")}");
+                foreach (var hh in reader.HealHolds.Where(x => pawns.Contains(x.Pawn))) lines.Add($"{hh.T,8:0.0} heal item in your hands: {hh.Name}");
+                foreach (var u in pawns.SelectMany(p => reader.Hp.TryGetValue(p, out var l) ? l : new List<(double T, float? H, float? S)>()).OrderBy(u => u.T)) lines.Add($"{u.T,8:0.0} health {u.H?.ToString("0") ?? "-"} shield {u.S?.ToString("0") ?? "-"}");
+                File.WriteAllLines(Path.Combine(DebugDir, Path.GetFileNameWithoutExtension(f.Name) + ".extra.txt"), lines);
+            }
+            catch { }
+
         return new JsonObject
         {
             ["loadout"] = loadout, ["squad"] = squad, ["treasures"] = treasures,
@@ -891,6 +1060,7 @@ static class PathRead
             ["moves"] = Moves(myMoves),
             ["emotes"] = myEmotes,
             ["reboots"] = reader.RebootsFor(crew),
+            ["damage"] = damage, ["heals"] = heals, ["fights"] = fights, ["loot"] = loot, ["cards"] = cards,
         };
     }
     // [t, x, y, "zipline" | "shockwave" | "launchpad"]
@@ -946,6 +1116,15 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
         }
         return found;
     }
+    public readonly Dictionary<uint, List<(double T, float? H, float? S)>> Hp = new();    // pawn -> health / shield updates
+    public readonly List<(double T, uint Pawn, string Name)> HealHolds = new();          // heal items in someone's hands
+    public readonly Dictionary<uint, (string Kind, double T0, double X, double Y)> LootActors = new(); // llama / supply drop channels
+    public readonly Dictionary<uint, double> LootFlagged = new();                         // channel -> when the replay said it was opened
+    public readonly Dictionary<uint, double> LootClosed = new();                          // channel -> when it went away
+    public readonly Dictionary<uint, double> CardUp = new();                              // player state -> when their reboot card appeared
+    private readonly Dictionary<uint, double> _cardLen = new();
+    public readonly List<(double T, uint Ps, double Up)> CardTaken = new();               // a reboot card was picked up (it went away early)
+    public readonly List<string> CardLog = new();
     public readonly List<(double T, uint Ps)> Reboots = new();                          // a player's reboot counter went up
     public readonly Dictionary<int, (double X, double Y)> Vans = new();                   // reboot van locations
     private readonly Dictionary<uint, uint> _rebootCount = new();
@@ -1098,6 +1277,7 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
         var nm = _chanName[channelIndex];
         if (Debug != null) Debug.Add($"{Now,8:0.0} open  #{channelIndex} {nm}{(ch?.Actor?.Location is { } al ? $" at {al.X:0},{al.Y:0},{al.Z:0}" : "")}");
         if (DoorLike.IsMatch(nm)) DoorEvents.Add((Now, "open", nm));
+        if (PathRead.LootKind(nm) is string lk) { var al2 = ch?.Actor?.Location; LootActors[channelIndex] = (lk, Now, al2?.X ?? 0, al2?.Y ?? 0); }
         if (nm.Contains("Prj") && PathRead.IsShockName(nm) && ch?.Actor?.Location is { } sl) ShockBlasts.Add((Now, sl.X, sl.Y, sl.Z));
     }
 
@@ -1105,6 +1285,7 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
     {
         Debug?.Add($"{Now,8:0.0} close #{channelIndex} {_chanName.GetValueOrDefault(channelIndex, "")}");
         if (_keyChannels.Contains(channelIndex)) KeyGone[channelIndex] = Now;
+        if (LootActors.ContainsKey(channelIndex) && !LootClosed.ContainsKey(channelIndex)) LootClosed[channelIndex] = Now;
         if (_chanName.TryGetValue(channelIndex, out var nm) && DoorLike.IsMatch(nm)) DoorEvents.Add((Now, "close", nm));
         base.OnChannelClosed(channelIndex, actor);
     }
@@ -1119,6 +1300,14 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
     public readonly List<string>? Debug = PathRead.DebugDir != null ? new() : null; // every actor/object seen, with times (debug dump)
 
     private static float Now => Unreal.Core.ReplayReader<FortniteReplay>.CurrentTime;
+
+    void LootSeen(uint ch, string kind, bool opened, FVector? at)
+    {
+        var cur = LootActors.TryGetValue(ch, out var la) ? la : (kind, Now, 0.0, 0.0);
+        if (at is { } a && (a.X != 0 || a.Y != 0) && Math.Abs(a.X) < 400000) cur = (cur.Kind, cur.T0, a.X, a.Y);
+        LootActors[ch] = cur;
+        if (opened && !LootFlagged.ContainsKey(ch)) LootFlagged[ch] = Now;
+    }
 
     protected override void OnNetDeltaRead(uint channelIndex, NetDeltaUpdate update)
     {
@@ -1161,6 +1350,26 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
             if (rc > _rebootCount.GetValueOrDefault(rbActor)) Reboots.Add((Now, rbActor));
             _rebootCount[rbActor] = rc;
         }
+        if (exportGroup is HealthSet hs && (hs.HealthCurrentValue != null || hs.ShieldCurrentValue != null) && Channels[channelIndex]?.ActorId is uint hpa)
+        {
+            if (!Hp.TryGetValue(hpa, out var hl)) Hp[hpa] = hl = new();
+            hl.Add((Now, hs.HealthCurrentValue, hs.ShieldCurrentValue));
+        }
+        if (exportGroup is SupplyDropLlama sl0) LootSeen(channelIndex, "llama", sl0.Looted, sl0.ReplicatedMovement?.Location ?? sl0.FinalDestination);
+        if (exportGroup is FortniteReplayReader.Models.NetFieldExports.SupplyDrop sd0) LootSeen(channelIndex, "drop", sd0.Opened, sd0.ReplicatedMovement.Location ?? sd0.LandingLocation);
+        if (exportGroup is FortPlayerState fc && Channels[channelIndex]?.ActorId is uint cps)
+        {
+            if (fc.ResurrectionExpirationLength is float rl && rl > 0) _cardLen[cps] = rl;
+            if (fc.bResurrectionChipAvailable == true) { if (!CardUp.ContainsKey(cps)) { CardUp[cps] = Now; CardLog.Add($"{Now,8:0.0} reboot card dropped for actor {cps}"); } }
+            else if (fc.bResurrectionChipAvailable == false && CardUp.TryGetValue(cps, out var up))
+            {
+                CardUp.Remove(cps);
+                var len = _cardLen.GetValueOrDefault(cps, 90);
+                var taken = Now - up < len - 1.5;
+                if (taken) CardTaken.Add((Now, cps, up));
+                CardLog.Add($"{Now,8:0.0} reboot card for actor {cps} gone after {Now - up:0.0}s of {len:0}s ({(taken ? "picked up" : "expired")})");
+            }
+        }
         if (exportGroup is FortPlayerState fpsx && Channels[channelIndex]?.ActorId is uint psActor)
         {
             var pid = fpsx.PlayerId is null ? fpsx.PlayerID : (int?)fpsx.PlayerId;
@@ -1174,6 +1383,7 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
             if (string.IsNullOrEmpty(name)) name = _chanName.GetValueOrDefault(channelIndex, "");
             if (PathRead.IsKeyName(name ?? "")) { _keyChannels.Add(channelIndex); KeyHolds.Add((Now, holder, name!, channelIndex)); }
             else if (PathRead.IsShockName(name ?? "") && !_shockChannels.Contains(channelIndex)) { _shockChannels.Add(channelIndex); ShockHolds.Add((Now, holder)); }
+            else if (PathRead.IsHealName(name ?? "")) { var lastH = HealHolds.LastOrDefault(h => h.Pawn == holder); if (lastH.Name != name || Now - lastH.T > 2) HealHolds.Add((Now, holder, name!)); }
         }
         if (exportGroup is GenericVehicle gv && gv.ReplicatedMovement is { } vm && vm.Location != null && Channels[channelIndex]?.ActorId is uint vid
             && Math.Abs(vm.Location.X) < 400000 && Math.Abs(vm.Location.Y) < 400000)
