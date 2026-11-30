@@ -16,7 +16,7 @@ using Unreal.Core.Contracts;
 using Unreal.Core.Models;
 using Unreal.Core.Models.Enums;
 
-const int CacheVersion = 17; // 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
+const int CacheVersion = 18; // 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
 // 4: downs, keys, kill feed timing
 const int FirstPort = 47123;
 
@@ -630,7 +630,7 @@ static class PathRead
                 : IsVehicle(lp) ? GenericVehicle.GroupPath : null);
         var prevFilter = Unreal.Core.RawProbe.Filter; var prevSink = Unreal.Core.RawProbe.Sink;
         PathReader? cur = null;
-        Unreal.Core.RawProbe.Filter = p => p.Contains("KeysAndLocks") || p.Contains("Lock_MapMarked") || p.Contains("Delilah_Vault");
+        Unreal.Core.RawProbe.Filter = p => p.Contains("HealthSet") || p.Contains("KeysAndLocks") || p.Contains("Lock_MapMarked") || p.Contains("Delilah_Vault");
         Unreal.Core.RawProbe.Sink = (ch, group, field, data, bits) => { try { cur?.OnRaw(ch, group, field, data, bits); } catch { } };
         var prevField = Unreal.Core.RawProbe.FieldFilter;
         // the outfit, and any emote-ish property the pawn has (not the plain on/off flags, those are read normally)
@@ -933,7 +933,9 @@ static class PathRead
         var dmgList = new List<double[]>(); var healList = new List<(double T, double X, double Y, double H, double S, string? Item)>();
         int stormTicks = 0, hpUpdates = 0;
         {
-            var ups = pawns.SelectMany(p => reader.Hp.TryGetValue(p, out var l) ? l : new List<(double T, float? H, float? S)>()).OrderBy(u => u.T).ToList();
+            // health lives on your player state now (older replays: on your character)
+            var hpActors = new HashSet<uint>(pawns); if (myPsR != 0) hpActors.Add(myPsR);
+            var ups = hpActors.SelectMany(p => reader.Hp.TryGetValue(p, out var l) ? l : new List<(double T, float? H, float? S)>()).OrderBy(u => u.T).ToList();
             hpUpdates = ups.Count;
             double? h = null, sh = null;
             foreach (var u in ups)
@@ -1031,7 +1033,7 @@ static class PathRead
             var spot = by?.P ?? dead;
             cards.Add(new JsonArray(Math.Round(t, 1), Math.Round(spot.X), Math.Round(spot.Y), owner2.Me ? "you" : owner2.Name, by?.Name, by?.Me ?? false));
         }
-        ExtraNote = $"health: {hpUpdates} updates for you, {damage.Count} hits taken, {stormTicks} storm ticks skipped, {heals.Count} heals ({reader.HealHolds.Count(x => pawns.Contains(x.Pawn))} heal items held); fights {fights.Count}; llamas/drops seen {reader.LootActors.Count} ({reader.LootFlagged.Count} flagged opened), {loot.Count} by your squad; reboot cards picked up {cards.Count}";
+        ExtraNote = $"health: {hpUpdates} updates for you ({reader.Hp.Count} actors with health, {reader.Hp.Values.Sum(v => v.Count)} updates in all, {reader.RawHealth} undecoded [{string.Join(" ", reader.RawHealthGroups.Take(4))}]), {damage.Count} hits taken, {stormTicks} storm ticks skipped, {heals.Count} heals ({reader.HealHolds.Count(x => pawns.Contains(x.Pawn))} heal items held); fights {fights.Count}; llamas/drops seen {reader.LootActors.Count} ({reader.LootFlagged.Count} flagged opened), {loot.Count} by your squad; reboot cards picked up {cards.Count}";
         if (reader.Debug != null && DebugDir != null)
             try
             {
@@ -1039,7 +1041,7 @@ static class PathRead
                 lines.AddRange(reader.CardLog);
                 foreach (var (ch, la) in reader.LootActors) lines.Add($"loot #{ch} {la.Kind} seen {la.T0:0.0}s at {la.X:0},{la.Y:0}; opened flag {(reader.LootFlagged.TryGetValue(ch, out var lf) ? lf.ToString("0.0") : "-")}; gone {(reader.LootClosed.TryGetValue(ch, out var lc) ? lc.ToString("0.0") : "-")}");
                 foreach (var hh in reader.HealHolds.Where(x => pawns.Contains(x.Pawn))) lines.Add($"{hh.T,8:0.0} heal item in your hands: {hh.Name}");
-                foreach (var u in pawns.SelectMany(p => reader.Hp.TryGetValue(p, out var l) ? l : new List<(double T, float? H, float? S)>()).OrderBy(u => u.T)) lines.Add($"{u.T,8:0.0} health {u.H?.ToString("0") ?? "-"} shield {u.S?.ToString("0") ?? "-"}");
+                foreach (var u in pawns.Append(myPsR).SelectMany(p => reader.Hp.TryGetValue(p, out var l) ? l : new List<(double T, float? H, float? S)>()).OrderBy(u => u.T)) lines.Add($"{u.T,8:0.0} health {u.H?.ToString("0") ?? "-"} shield {u.S?.ToString("0") ?? "-"}");
                 File.WriteAllLines(Path.Combine(DebugDir, Path.GetFileNameWithoutExtension(f.Name) + ".extra.txt"), lines);
             }
             catch { }
@@ -1125,6 +1127,7 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
     private readonly Dictionary<uint, double> _cardLen = new();
     public readonly List<(double T, uint Ps, double Up)> CardTaken = new();               // a reboot card was picked up (it went away early)
     public readonly List<string> CardLog = new();
+    public int RawHealth; public readonly HashSet<string> RawHealthGroups = new();
     public readonly List<(double T, uint Ps)> Reboots = new();                          // a player's reboot counter went up
     public readonly Dictionary<int, (double X, double Y)> Vans = new();                   // reboot van locations
     private readonly Dictionary<uint, uint> _rebootCount = new();
@@ -1216,6 +1219,12 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
     // raw (undecoded) properties: vault doors/locks and cosmetic loadouts
     public void OnRaw(uint ch, string group, string field, byte[] data, int bits)
     {
+        if (group.Contains("HealthSet"))
+        {
+            RawHealth++;
+            if (RawHealthGroups.Add(group)) Debug?.Add($"{Now,8:0.0} health group not decoded: {group} .{field} {bits}b");
+            return;
+        }
         if (group.Contains("KeysAndLocks") || group.Contains("Lock_MapMarked") || group.Contains("Delilah_Vault"))
         {
             var nm = _chanName.GetValueOrDefault(ch, "");
