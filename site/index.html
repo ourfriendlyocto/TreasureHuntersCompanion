@@ -417,7 +417,16 @@ body.mmfs .mmfsx{display:block;position:absolute;top:10px;right:10px;z-index:5}
 body.mmfs :has(> .mmstage), body.mmfs :has(.mmstage){transform:none!important;filter:none!important;backdrop-filter:none!important;contain:none!important;animation:none!important;z-index:auto!important;will-change:auto!important}
 body.mmfs .mmstage .mmctl{justify-content:center;margin:0}
 /* Match Map: the whole window. Left: match info (scrolls on its own). Right: the map from top to bottom, controls under it. */
-.mmgrid{display:grid;grid-template-columns:minmax(340px,31%) minmax(0,1fr);gap:0 14px;height:var(--mmh,calc(100vh - 160px))}
+.mmgrid{display:grid;grid-template-columns:var(--mmleftw,minmax(340px,31%)) 14px minmax(0,1fr);height:var(--mmh,calc(100vh - 160px))}
+.mmsplit{cursor:col-resize;position:relative;touch-action:none}
+.mmsplit::after{content:"";position:absolute;left:5px;top:0;bottom:0;width:4px;border-radius:2px;background:rgba(255,255,255,.08);transition:background .15s}
+.mmsplit:hover::after,.mmsplit.drag::after{background:#2fb6ff}
+body.mmdrag{cursor:col-resize;user-select:none}
+body.mmfs .mmctltog{display:none}
+.mmctltog{position:absolute;right:10px;top:10px;z-index:6;padding:5px 10px!important;font-size:12px!important;opacity:.85}
+.mmctltog:hover{opacity:1}
+.mmgrid .mmright.ctlhid .mmctl{display:none}
+.mmgrid .mmright .mmstage{position:relative}
 .mmgrid .mmleft{min-width:0;min-height:0;overflow-y:auto;padding-right:8px;scrollbar-width:thin}
 .mmgrid .mmright{min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
 .mmgrid .mmright .mmstage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px}
@@ -1388,7 +1397,11 @@ let mmSimple=false; try{ mmSimple=localStorage.getItem("fnMapSimple")==="1"; }ca
 let mmStorm=true; try{ mmStorm=localStorage.getItem("fnMapStorm")!=="0"; }catch(e){}
 const SQUAD_COLORS=["#3ef0ff","#ff5ad1","#a8ff3e","#ffa23e"];
 let mmSquad=true; try{ mmSquad=localStorage.getItem("fnMapSquad")!=="0"; }catch(e){}
-let mmSide=true; // map on the right is the only layout now (narrow windows stack it)
+let mmSide=true;
+let mmCtlHidden=false; try{ mmCtlHidden=localStorage.getItem("fnMapCtl")==="hide"; }catch(e){}
+function setCtlHidden(v){ mmCtlHidden=v; try{ localStorage.setItem("fnMapCtl",v?"hide":"show"); }catch(e){} const R=document.querySelector(".mmgrid > .mmright"); if(R) R.classList.toggle("ctlhid",v);
+  const b=$("mmCtlTog"); if(b) b.textContent=v?"▴ Show controls":"▾ Hide controls"; requestAnimationFrame(()=>{ applyMapSize(); renderMap(); hdUpdate(); }); }
+let mmLeftW=0; try{ mmLeftW=+localStorage.getItem("fnMapLeftW")||0; }catch(e){} // map on the right is the only layout now (narrow windows stack it)
 let mmEmotes=true; try{ mmEmotes=localStorage.getItem("fnMapEmotes")!=="0"; }catch(e){}
 let mmFavOnly=false; let FAVS=new Set(); try{ FAVS=new Set(JSON.parse(localStorage.getItem("fnFavs")||"[]")); }catch(e){}
 function isFav(file){ return !!file&&FAVS.has(file); }
@@ -1759,8 +1772,21 @@ function renderMap(exp){
   $("mmSimple").onclick=()=>{ mmSimple=!mmSimple; try{localStorage.setItem("fnMapSimple",mmSimple?"1":"0")}catch(e){} $("mmSimple").classList.toggle("on",mmSimple); renderMap(); };
   $("mmSave").onclick=saveMapImage;
   $("mmGif").onclick=saveMapGif;
-  if(innerWidth>1000){ const L=document.querySelector(".mmgrid > .mmleft"), B=document.querySelector(".mmgrid > .mmlb");
-    if(L&&B){ const leg=B.querySelector(".mmleg"); while(B.firstChild) L.appendChild(B.firstChild); if(leg) L.appendChild(leg); B.remove(); } }
+  if(innerWidth>1000){ const L=document.querySelector(".mmgrid > .mmleft"), B=document.querySelector(".mmgrid > .mmlb"), Rt=document.querySelector(".mmgrid > .mmright");
+    if(L&&B){ const leg=B.querySelector(".mmleg"); while(B.firstChild) L.appendChild(B.firstChild); if(leg) L.appendChild(leg); B.remove(); }
+    if(L&&Rt){
+      // drag the line between the two sides to resize them
+      const sp=document.createElement("div"); sp.className="mmsplit"; sp.title="Drag to resize"; L.after(sp);
+      if(mmLeftW) document.body.style.setProperty("--mmleftw",mmLeftW+"px");
+      sp.onpointerdown=e=>{ e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add("drag"); document.body.classList.add("mmdrag");
+        const g=document.querySelector(".mmgrid"), gl=g.getBoundingClientRect().left, gw=g.clientWidth;
+        sp.onpointermove=ev=>{ mmLeftW=Math.round(Math.max(260,Math.min(gw*.6,ev.clientX-gl-7))); document.body.style.setProperty("--mmleftw",mmLeftW+"px"); applyMapSize(); hdUpdate(); };
+        sp.onpointerup=ev=>{ sp.onpointermove=null; sp.classList.remove("drag"); document.body.classList.remove("mmdrag"); try{ localStorage.setItem("fnMapLeftW",mmLeftW); }catch(e){} renderMap(); }; };
+      sp.ondblclick=()=>{ mmLeftW=0; document.body.style.removeProperty("--mmleftw"); try{ localStorage.removeItem("fnMapLeftW"); }catch(e){} applyMapSize(); renderMap(); };
+      // hide / show the buttons and play bar under the map
+      Rt.classList.toggle("ctlhid",mmCtlHidden);
+      const tb=document.createElement("button"); tb.className="mmbtn mmctltog"; tb.id="mmCtlTog"; tb.textContent=mmCtlHidden?"▴ Show controls":"▾ Hide controls"; tb.onclick=()=>setCtlHidden(!mmCtlHidden);
+      $("mmStage").appendChild(tb); } }
   sideFit();
   { const before=$("mmInner").clientWidth; applyMapSize(); if(Math.abs($("mmInner").clientWidth-before)>2) requestAnimationFrame(()=>renderMap()); }
   wireZoom(); hdUpdate(); spotsUpdate(ik, m); timelineMark(tc);
@@ -2198,7 +2224,7 @@ async function saveTrackerCard(T){
 
 // ---- keyboard shortcuts (Match Map) ----
 const KEYDEF=[["play","Play / pause"," "],["back","Back 5 s (Shift: 30 s)","ArrowLeft"],["fwd","Forward 5 s (Shift: 30 s)","ArrowRight"],["prev","Previous match","["],["next","Next match","]"],
-  ["zin","Zoom in","="],["zout","Zoom out","-"],["fit","Fit","0"],["fs","Full screen","f"],["simple","Simple","s"],["storm","Storm","t"],["names","Names","n"],["chests","Chests","c"],["fav","Favorite","*"],["cmp","Compare","x"],["save","Save image","i"],["share","Share card","p"]];
+  ["zin","Zoom in","="],["zout","Zoom out","-"],["fit","Fit","0"],["fs","Full screen","f"],["simple","Simple","s"],["storm","Storm","t"],["names","Names","n"],["chests","Chests","c"],["fav","Favorite","*"],["cmp","Compare","x"],["save","Save image","i"],["share","Share card","p"],["ctl","Hide / show controls","h"]];
 let KEYS={}; try{ KEYS=JSON.parse(localStorage.getItem("fnKeys")||"{}"); }catch(e){}
 let keysOn=true; try{ keysOn=localStorage.getItem("fnKeysOn")!=="0"; }catch(e){}
 const keyOf=a=>KEYS[a]??(KEYDEF.find(k=>k[0]===a)||[])[2]??"";
@@ -2219,7 +2245,7 @@ document.addEventListener("keydown",e=>{
   const step=d=>{ stopPlay(); mmT=Math.max(t0,Math.min(end,mmT)+d); if(mmT>=end) mmT=1e9; renderMap(); if(mmFollow&&mmZoom>1.2) followMe(); };
   ({play:()=>click("mmPlay"), back:()=>step(e.shiftKey?-30:-5), fwd:()=>step(e.shiftKey?30:5), prev:()=>pickMatch(-1), next:()=>pickMatch(1),
     zin:()=>setZoom(mmZoom*1.5), zout:()=>setZoom(mmZoom/1.5), fit:()=>setZoom(1), fs:()=>setFs(!mmFs), simple:()=>click("mmSimple"), storm:()=>click("mmStorm"),
-    names:()=>click("mmPlaces"), chests:()=>click("mmChests"), fav:()=>click("mmFav"), cmp:()=>click("mmCmp"), save:()=>click("mmSave"), share:()=>click("mmShare")})[a]();
+    names:()=>click("mmPlaces"), chests:()=>click("mmChests"), fav:()=>click("mmFav"), cmp:()=>click("mmCmp"), save:()=>click("mmSave"), share:()=>click("mmShare"), ctl:()=>setCtlHidden(!mmCtlHidden)})[a]();
 });
 
 // ---- compare two matches ----
