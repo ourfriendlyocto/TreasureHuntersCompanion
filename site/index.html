@@ -406,8 +406,8 @@ h1,details.panel summary,.calcbtn,.b1.again,.sum h3,.sdet h3,.cres .big,.stat .v
 
 .mmsel{width:100%;margin-top:10px}
 body.mmfs{overflow:hidden}
-body.mmfs .mmstage{position:fixed;inset:0;z-index:9999;background:#0a1433;display:flex;flex-direction:column;padding:0 0 6px;gap:6px}
-body.mmfs .mmstage .mapwrap{flex:1 1 auto;min-height:0;margin:0;width:100%;max-height:none;aspect-ratio:auto;border-radius:0;border:none}
+body.mmfs .mmstage, body.mmfs .mmgrid .mmright .mmstage{position:fixed!important;inset:0!important;z-index:9999;width:auto!important;height:auto!important;max-height:none!important;background:#0a1433;display:flex;flex-direction:column;padding:0 0 6px;gap:6px}
+body.mmfs .mmstage .mapwrap, body.mmfs .mmgrid .mmright .mmstage .mapwrap{flex:1 1 auto;min-height:0;margin:0;width:100%;max-height:none;aspect-ratio:auto;border-radius:0;border:none}
 body.mmfs .mmstage .mmctl.mmtog, body.mmfs .mmstage #mmDiag{display:none}
 body.mmfs .mmstage .mmctl{padding:0 10px}
 .mmfsx{display:none}
