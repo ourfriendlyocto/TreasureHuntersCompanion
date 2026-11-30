@@ -1405,6 +1405,15 @@ function mapFitW(){ const w=$("mmWrap"); if(!w) return Math.min((document.queryS
 function sideFit(){ const wide=innerWidth>1000; document.body.classList.toggle("mmwide",wide);
   const g=document.querySelector(".mmgrid"); if(!g||!wide||mmFs) return;
   const top=g.getBoundingClientRect().top+scrollY; document.body.style.setProperty("--mmh",Math.max(420, innerHeight-top-14)+"px"); }
+// redraw the Match Map without losing your place: page scroll, the left column's scroll, and the map's zoom/position
+function mmRebuild(){
+  const y=scrollY, L=document.querySelector(".mmgrid > .mmleft"), ly=L?L.scrollTop:0, w=$("mmWrap"), wx=w?w.scrollLeft:0, wy=w?w.scrollTop:0, tl=document.querySelector("#mmTl"), ty=tl?tl.scrollTop:0;
+  $("mmOut").innerHTML=""; renderMap();
+  const L2=document.querySelector(".mmgrid > .mmleft"); if(L2) L2.scrollTop=ly;
+  const w2=$("mmWrap"); if(w2){ w2.scrollLeft=wx; w2.scrollTop=wy; hdUpdate(); }
+  const tl2=document.querySelector("#mmTl"); if(tl2) tl2.scrollTop=ty;
+  scrollTo(0,y);
+}
 function applyMapSize(){ const i=$("mmInner"); if(i) i.style.width=(mmZoom*mapFitW())+"px"; }
 addEventListener("resize",()=>{ if(!$("mmInner")) return;
   const wide=innerWidth>1000; if(wide!==document.body.classList.contains("mmwide")){ document.body.classList.toggle("mmwide",wide); $("mmOut").innerHTML=""; renderMap(); return; }
@@ -1423,6 +1432,7 @@ function setCtlHidden(v){ mmCtlHidden=v; try{ localStorage.setItem("fnMapCtl",v?
   const b=$("mmCtlTog"); if(b) b.textContent=v?"▴ Show controls":"▾ Hide controls"; requestAnimationFrame(()=>{ applyMapSize(); renderMap(); hdUpdate(); }); }
 let mmLeftW=0; try{ mmLeftW=+localStorage.getItem("fnMapLeftW")||0; }catch(e){} // map on the right is the only layout now (narrow windows stack it)
 let mmEmotes=true; try{ mmEmotes=localStorage.getItem("fnMapEmotes")!=="0"; }catch(e){}
+let mmReboots=true; try{ mmReboots=localStorage.getItem("fnMapReboots")!=="0"; }catch(e){}
 let mmFavOnly=false; let FAVS=new Set(); try{ FAVS=new Set(JSON.parse(localStorage.getItem("fnFavs")||"[]")); }catch(e){}
 function isFav(file){ return !!file&&FAVS.has(file); }
 function toggleFav(file){ if(!file) return; FAVS.has(file)?FAVS.delete(file):FAVS.add(file); try{ localStorage.setItem("fnFavs",JSON.stringify([...FAVS])); }catch(e){} }
@@ -1475,6 +1485,7 @@ function timelineEvents(m){
   for(let i=1;i<m.path.length;i++){ const a=m.path[i-1], b=m.path[i]; if((a[4]===3)!==(b[4]===3)){ const p=b[4]===3?b:a, [x,y]=P(p[1],p[2]); add(b[0],"🚗",b[4]===3?"Got in a vehicle":"Got out of a vehicle",x,y); } }
   (m.moves||[]).forEach(v=>{ const M=MOVE[v[3]]; if(!M) return; const [x,y]=P(v[1],v[2]); add(v[0],M[1],M[2],x,y); });
   (m.emotes||[]).forEach(v=>{ const [x,y]=P(v[1],v[2]); add(v[0],"💃",`Emoted${v[4]?": "+v[4]:""}`,x,y); });
+  (m.reboots||[]).forEach(v=>{ const [x,y]=P(v[1],v[2]); add(v[0],"♻️",rebootText(v),x,y); });
   (m.chests||[]).forEach(c=>{ const [x,y]=P(c[1],c[2]), kd=c[4]??0; add(c[0],kd===0?"🟨":kd===1?"🟩":"⬜",(kd===0?"Chest":kd===1?"Ammo box":"Other container")+(c[3]?" (destroyed)":""),x,y,kd===0?"":"dim"); });
   (m.treasures||[]).forEach(t=>{ const [x,y]=P(t[1],t[2]); add(t[0],t[4]?"🏴‍☠️":"🏆",(t[4]?"Pirate token: ":"Treasure: ")+t[3],x,y,"big"); });
   (m.keys||[]).forEach(k=>{ const [x,y]=P(k[1],k[2]); add(k[0],"🔑",/^WID_|^B_/.test(k[3]||"")?"Key":k[3],x,y,"big"); });
@@ -1502,7 +1513,7 @@ function timelineMark(tc){
   box.querySelectorAll(".ev").forEach(el=>{ const past=+el.dataset.t<=tc+.01; el.classList.toggle("past",past); el.classList.remove("cur"); if(past) cur=el; });
   if(cur){ cur.classList.add("cur"); if(mmTimer){ const r=cur.offsetTop-box.offsetTop; if(r<box.scrollTop||r>box.scrollTop+box.clientHeight-30) box.scrollTop=r-box.clientHeight/2; } }
 }
-document.addEventListener("click",e=>{ const b=e.target.closest("[data-tl]"); if(!b) return; tlFilter=b.dataset.tl; const y=scrollY; $("mmOut").innerHTML=""; renderMap(); scrollTo(0,y); });
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-tl]"); if(!b) return; tlFilter=b.dataset.tl; mmRebuild(); });
 
 // treasures + squad chest helpers
 function mmCcMatch(m){ return cc&&cc.matches&&m&&m.file ? cc.matches.find(x=>x.file===m.file) : null; }
@@ -1542,6 +1553,12 @@ function emotesSvg(list, tc, t0, who, size, marks){
   return (list||[]).filter(v=>v[0]<=tc&&v[0]>=t0-1).map(v=>{ const [x,y]=toPx(v[1],v[2]);
     marks.push([x,y,"emote",`${who}Emoted${v[4]?": "+v[4]:v[3]?": "+v[3]:""}`,v[0]]); return mark(x,y,"emote",size); }).join("");
 }
+// reboots: [t, x, y, rebooted, rebooted by (or null), by you]
+const rebootText=v=>v[5]?`You rebooted ${v[3]}`:v[4]?`${v[4]} rebooted ${v[3]}`:`${v[3]} got rebooted`;
+function rebootsSvg(list, tc, t0, size, marks){
+  if(!mmReboots) return "";
+  return (list||[]).filter(v=>v[0]<=tc&&v[0]>=t0-1).map(v=>{ const [x,y]=toPx(v[1],v[2]); marks.push([x,y,"reboot",rebootText(v),v[0]]); return mark(x,y,"reboot",v[5]?size:size*.8); }).join("");
+}
 function movesSvg(list, tc, t0, who, size, marks){
   return (list||[]).filter(v=>v[0]<=tc&&v[0]>=t0-1&&MOVE[v[3]]&&v[3]!=="shockwave").map(v=>{ /* shockwaves: just the line colour */ const [x,y]=toPx(v[1],v[2]), M=MOVE[v[3]];
     marks.push([x,y,M[0],who+M[2],v[0]]); return mark(x,y,M[0],size); }).join("");
@@ -1553,6 +1570,7 @@ function mark(x,y,type,k,title){
     jump:["#3ec5ff",`<path d="M-3.6,-2.2h7.2v3.4h-7.2z" fill="#fff"/><path d="M-2.6,1.2v1.6M2.6,1.2v1.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><path d="M-3.6,-.6h7.2" stroke="#3ec5ff" stroke-width=".9"/>`],
     car:["#9aa5b8",`<path d="M-4,1.2v-1.6l1.4-2.4h5.2l1.4,2.4v1.6z" fill="#fff"/><circle cx="-2.2" cy="1.8" r="1.1" fill="#222"/><circle cx="2.2" cy="1.8" r="1.1" fill="#222"/>`],
     treasure:["#ffcf2e",`<path d="M0,-4.6L1.35,-1.4L4.6,-1.4L2,0.6L3,3.9L0,2L-3,3.9L-2,0.6L-4.6,-1.4L-1.35,-1.4Z" fill="#fff" stroke="#6b4a00" stroke-width=".7" stroke-linejoin="round"/>`],
+    reboot:["#18a957",`<path d="M-3.2,-1.2A3.4,3.4 0 1 1 -2.6,2.4" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/><path d="M-4.9,-2.9L-3.1,-0.6L-0.9,-2.4" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="0.4" cy="0" r="1.1" fill="#fff"/>`],
     emote:["#c03ad6",`<path d="M-1.2,2.6V-3.6L3.4,-4.6V1.6" fill="none" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/><ellipse cx="-2.3" cy="2.7" rx="1.5" ry="1.15" fill="#fff"/><ellipse cx="2.3" cy="1.7" rx="1.5" ry="1.15" fill="#fff"/>`],
     zip:["#14b894",`<path d="M-4.4,-3.2L4.4,1.6" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><path d="M0,-0.8V1.8M-1.6,1.8h3.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="0" cy="3.3" r="1.2" fill="#fff"/>`],
     shock:["#3a6dff",`<circle r="1.8" fill="#fff"/><circle r="3.6" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 1.4"/><path d="M0,-5.4V-3.9M0,3.9V5.4M-5.4,0H-3.9M3.9,0H5.4" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/>`],
@@ -1671,7 +1689,7 @@ function renderMap(exp){
     if(jp&&jp[0]<=tc){ const [x,y]=toPx(jp[1],jp[2]); marks.push([x,y,"jump","Jumped from the bus",jp[0]]); extraSvg+=mark(x,y,"jump",IS*.9); }
     for(let i=1;i<m.path.length;i++){ const a=m.path[i-1], b=m.path[i]; if(b[0]>tc) break;
       if((a[4]===3)!==(b[4]===3)){ const p=b[4]===3?b:a, [x,y]=toPx(p[1],p[2]), inV=b[4]===3; marks.push([x,y,"car",inV?"Got in a vehicle":"Got out of a vehicle",b[0]]); extraSvg+=mark(x,y,"car",IS*.8); } }
-    extraSvg+=movesSvg(m.moves, tc, t0, "", IS*.85, marks)+emotesSvg(m.emotes, tc, t0, "", IS*.8, marks); }
+    extraSvg+=movesSvg(m.moves, tc, t0, "", IS*.85, marks)+emotesSvg(m.emotes, tc, t0, "", IS*.8, marks)+rebootsSvg(m.reboots, tc, t0, IS*.95, marks); }
   const landPin=land&&land[0]<=tc?(()=>{const [x,y]=toPx(land[1],land[2]); marks.push([x,y,"land","Landed",land[0]]); return mark(x,y,"land",IS);})():"";
   if(!exp) mmHere=here;
   const me=here&&tc<tEnd?`<circle cx="${here[0]}" cy="${here[1]}" r="${5*k}" fill="#fff" stroke="#000" stroke-width="${2*k}"/>`:"";
@@ -1738,7 +1756,7 @@ function renderMap(exp){
     <div class="mmctl"><button class="mmbtn" id="mmPlay">▶</button><input type="range" id="mmRange" min="${t0}" max="${tEnd}" step="0.5" value="${tc}"><span class="tm" id="mmTime">${mmClock(tc-t0)} / ${mmClock(tEnd-t0)}</span>
       <select id="mmSpeed" class="mmspd" title="Playback speed">${[1,2,5,10,20,30,60,120].map(v=>`<option value="${v}" ${v===mmSpeed?"selected":""}>${v}×</option>`).join("")}</select>
       <button class="mmbtn ${mmFollow?"on":""}" id="mmFollow" title="Keep the map centered on you while it plays (when zoomed in)">🎯 Follow</button></div>
-    <div class="mmctl mmtog"><button class="mmbtn ${mapShowChests?"on":""}" id="mmChests">📦 Chests</button><button class="mmbtn ${mmAmmo?"on":""}" id="mmAmmo">🟩 Ammo boxes</button><button class="mmbtn ${mmPlaces?"on":""}" id="mmPlaces">🏷️ Names</button><button class="mmbtn ${mmStorm?"on":""}" id="mmStorm">🌀 Storm</button><button class="mmbtn ${mmElims?"on":""}" id="mmElims">✕ Elims</button><button class="mmbtn ${mmDowns?"on":""}" id="mmDowns">▾ Downs</button><button class="mmbtn ${mmEmotes?"on":""}" id="mmEmotes" title="Where you (and your squad) emoted">💃 Emotes</button>${(m.squad||[]).some(p=>p.chests&&p.chests.length)||mmCcMatch(m)?.mateChests?`<button class="mmbtn ${inclSquad?"on":""}" id="mmSqCh">👥 Squad Chests</button>`:""}${inclSquad&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<button class="mmbtn ${inclEst?"on":""}" id="mmSqEst" title="Add a guess from the chest spots your teammates stood next to">◌ Squad estimates</button>`:""}<button class="mmbtn ${mmSimple?"on":""}" id="mmSimple">🟥 Simple</button><button class="mmbtn" id="mmZoomReset">⤢ Fit</button><button class="mmbtn ${mmFs?"on":""}" id="mmFs" title="Full screen (Esc to leave)">⛶ ${mmFs?"Exit full screen":"Full screen"}</button><button class="mmbtn" id="mmSave">💾 Save Image</button><button class="mmbtn" id="mmGif">🎞️ Save GIF</button><button class="mmbtn" id="mmShare" title="A tall picture for Discord or a phone story">📱 Share card</button><span class="note" style="margin:0">Scroll or pinch to zoom, drag to move</span></div></div>
+    <div class="mmctl mmtog"><button class="mmbtn ${mapShowChests?"on":""}" id="mmChests">📦 Chests</button><button class="mmbtn ${mmAmmo?"on":""}" id="mmAmmo">🟩 Ammo boxes</button><button class="mmbtn ${mmPlaces?"on":""}" id="mmPlaces">🏷️ Names</button><button class="mmbtn ${mmStorm?"on":""}" id="mmStorm">🌀 Storm</button><button class="mmbtn ${mmElims?"on":""}" id="mmElims">✕ Elims</button><button class="mmbtn ${mmDowns?"on":""}" id="mmDowns">▾ Downs</button><button class="mmbtn ${mmEmotes?"on":""}" id="mmEmotes" title="Where you (and your squad) emoted">💃 Emotes</button><button class="mmbtn ${mmReboots?"on":""}" id="mmReboots" title="Where someone in your squad got rebooted">♻️ Reboots</button>${(m.squad||[]).some(p=>p.chests&&p.chests.length)||mmCcMatch(m)?.mateChests?`<button class="mmbtn ${inclSquad?"on":""}" id="mmSqCh">👥 Squad Chests</button>`:""}${inclSquad&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<button class="mmbtn ${inclEst?"on":""}" id="mmSqEst" title="Add a guess from the chest spots your teammates stood next to">◌ Squad estimates</button>`:""}<button class="mmbtn ${mmSimple?"on":""}" id="mmSimple">🟥 Simple</button><button class="mmbtn" id="mmZoomReset">⤢ Fit</button><button class="mmbtn ${mmFs?"on":""}" id="mmFs" title="Full screen (Esc to leave)">⛶ ${mmFs?"Exit full screen":"Full screen"}</button><button class="mmbtn" id="mmSave">💾 Save Image</button><button class="mmbtn" id="mmGif">🎞️ Save GIF</button><button class="mmbtn" id="mmShare" title="A tall picture for Discord or a phone story">📱 Share card</button><span class="note" style="margin:0">Scroll or pinch to zoom, drag to move</span></div></div>
   ${mmSide?`</div><div class="mmleft mmlb">`:""}
     <div class="mmleg">${PHASES.map(p=>`<span><i style="background:${p.c}"></i>${p.n}</span>`).join("")}<span>⬇ landed</span>${mmMatch()&&mmMatch().bus?`<span style="color:#3ec5ff">››› bus</span>`:""}<span>🟨 chest</span><span style="color:#5fd35a">■ ammo box</span><span style="color:#b9c0d0">■ other</span><span style="color:#ff6b5e">✕ elim</span><span style="color:#ffa04d">▾ down</span><span style="color:#ffd84a">🔑 key</span><span>☠ / 👑 end</span><span style="color:#c58bff">◯ storm</span></div>
     ${timelineHTML(m)}
@@ -1750,7 +1768,7 @@ function renderMap(exp){
     if(el.id==="tipRoute"){ tipRoute=!tipRoute; tipSel=null; }
     else { const i=+el.dataset.tip; tipSel=tipSel===i?null:i; tipRoute=false;
       if(tipSel!=null){ const d=dryFor(m,mmSel)[i]; stopPlay(); mmT=d.b; } }
-    const y=scrollY; $("mmOut").innerHTML=""; renderMap(); scrollTo(0,y);
+    mmRebuild();
     if(tipSel!=null||tipRoute){ const wrap=$("mmWrap"); if(wrap){ const r=wrap.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.5) wrap.scrollIntoView({behavior:"smooth",block:"start"}); }
       // jump to it: zoom the map onto the stretch and its detour, or onto the suggested route
       let pts=[];
@@ -1758,14 +1776,14 @@ function renderMap(exp){
       else { const l=landingOf(m); if(l){ const [lx,ly]=toPx(l[1],l[2]); pts=[[lx,ly],...suggestRoute(lx,ly).stops.map(c=>[c.x,c.y])]; } }
       requestAnimationFrame(()=>zoomToPts(pts)); }
     else setZoom(1); });
-  if($("mmCmp")) $("mmCmp").onclick=()=>{ if(cmpMatch()) cmpFile=null; else { const o=mm.matches[mmSel+1]||mm.matches[mmSel-1]; cmpFile=o?o.file:null; } $("mmOut").innerHTML=""; renderMap(); };
-  if($("mmCmpPick")) $("mmCmpPick").onchange=e=>{ cmpFile=e.target.value; $("mmOut").innerHTML=""; renderMap(); };
+  if($("mmCmp")) $("mmCmp").onclick=()=>{ if(cmpMatch()) cmpFile=null; else { const o=mm.matches[mmSel+1]||mm.matches[mmSel-1]; cmpFile=o?o.file:null; } mmRebuild(); };
+  if($("mmCmpPick")) $("mmCmpPick").onchange=e=>{ cmpFile=e.target.value; mmRebuild(); };
   if($("mmNote")){ const ta=$("mmNote"), fit=()=>{ ta.style.height="auto"; ta.style.height=ta.scrollHeight+"px"; }; fit();
     ta.oninput=()=>{ fit(); clearTimeout(ta._t); ta._t=setTimeout(()=>{ setNote(m.file,ta.value); },350); };
     ta.onblur=()=>{ setNote(m.file,ta.value); const o=$("mmPick")&&$("mmPick").querySelector(`option[value="${mmSel}"]`); if(o) o.textContent=o.textContent.replace(/ · 📝$/,"")+(noteOf(m.file)?" · 📝":""); if(cc) renderCC(); }; }
   if($("mmShare")) $("mmShare").onclick=saveShareCard;
-  if($("mmFav")) $("mmFav").onclick=()=>{ toggleFav(m.file); $("mmOut").innerHTML=""; renderMap(); if(cc) renderCC(); };
-  if($("mmFavOnly")) $("mmFavOnly").onclick=()=>{ mmFavOnly=!mmFavOnly; if(mmFavOnly&&!isFav(m.file)){ const j=mm.matches.findIndex(x=>isFav(x.file)); if(j>=0){ mmSel=j; mmT=1e9; stopPlay(); } } $("mmOut").innerHTML=""; renderMap(); if(cc) renderCC(); };
+  if($("mmFav")) $("mmFav").onclick=()=>{ toggleFav(m.file); mmRebuild(); if(cc) renderCC(); };
+  if($("mmFavOnly")) $("mmFavOnly").onclick=()=>{ mmFavOnly=!mmFavOnly; if(mmFavOnly&&!isFav(m.file)){ const j=mm.matches.findIndex(x=>isFav(x.file)); if(j>=0){ mmSel=j; mmT=1e9; stopPlay(); } } mmRebuild(); if(cc) renderCC(); };
   if($("mmPick")) $("mmPick").onchange=e=>{ tipSel=null; tipRoute=false; mmSel=+e.target.value; mmT=1e9; stopPlay(); $("mmOut").innerHTML=""; renderMap(); };
   $("mmFs").onclick=()=>setFs(!mmFs); $("mmFsX").onclick=()=>setFs(false);
   $("mmRange").oninput=e=>{ stopPlay(); mmT=+e.target.value; renderMap(); };
@@ -1782,7 +1800,7 @@ function renderMap(exp){
   $("mmPlaces").onclick=()=>{ mmPlaces=!mmPlaces; try{localStorage.setItem("fnMapPlaces",mmPlaces?"1":"0")}catch(e){} $("mmPlaces").classList.toggle("on",mmPlaces); spotsKey=""; renderMap(); };
   $("mmAmmo").onclick=()=>{ mmAmmo=!mmAmmo; try{localStorage.setItem("fnMapAmmo",mmAmmo?"1":"0")}catch(e){} $("mmAmmo").classList.toggle("on",mmAmmo); spotsKey=""; renderMap(); };
   $("mmZoomReset").onclick=()=>setZoom(1);
-  [["mmElims","fnMapElims",()=>mmElims=!mmElims],["mmDowns","fnMapDowns",()=>mmDowns=!mmDowns],["mmEmotes","fnMapEmotes",()=>mmEmotes=!mmEmotes]].forEach(([id,key,flip])=>{
+  [["mmElims","fnMapElims",()=>mmElims=!mmElims],["mmDowns","fnMapDowns",()=>mmDowns=!mmDowns],["mmEmotes","fnMapEmotes",()=>mmEmotes=!mmEmotes],["mmReboots","fnMapReboots",()=>mmReboots=!mmReboots]].forEach(([id,key,flip])=>{
     if($(id)) $(id).onclick=()=>{ const v=flip(); try{localStorage.setItem(key,v?"1":"0")}catch(e){} $(id).classList.toggle("on",v); renderMap(); }; });
   if($("mmSqCh")) $("mmSqCh").onclick=()=>setInclSquad(!inclSquad);
   if($("mmSqEst")) $("mmSqEst").onclick=()=>setInclEst(!inclEst);
@@ -1939,7 +1957,7 @@ function wireZoom(){
   // hover (mouse) or tap (touch) on icons: list everything at that spot
   let tip=document.querySelector(".mmtip"); if(!tip){ tip=document.createElement("div"); tip.className="mmtip"; document.body.appendChild(tip); }
   window.mmHideTip=()=>{ tip.style.display="none"; };
-  const ICON={emote:"💃",zip:"🧗",shock:"💥",pad:"🚀",jump:"🚌",car:"🚗",sqest:"◌",spot:"📍",treasure:"🏆",sqchest:"🟧",chest:"🟨",ammo:"🟩",other:"⬜",elim:"❌",down:"🔻",key:"🔑",land:"🪂",death:"☠️",win:"👑",sqdeath:"💀"};
+  const ICON={reboot:"♻️",emote:"💃",zip:"🧗",shock:"💥",pad:"🚀",jump:"🚌",car:"🚗",sqest:"◌",spot:"📍",treasure:"🏆",sqchest:"🟧",chest:"🟨",ammo:"🟩",other:"⬜",elim:"❌",down:"🔻",key:"🔑",land:"🪂",death:"☠️",win:"👑",sqdeath:"💀"};
   const show=(e)=>{ const inner=$("mmInner"); if(!inner||!mmMarks.length){ tip.style.display="none"; return false; }
     const r=inner.getBoundingClientRect(), sc=MAPW/r.width, mx=(e.clientX-r.left)*sc, my=(e.clientY-r.top)*sc, rad=Math.max(mmMarkR*1.05, 12*sc);
     const hit=mmMarks.filter(a=>Math.hypot(a[0]-mx,a[1]-my)<=rad).sort((a,b)=>a[4]-b[4]).concat(mmSpotMarks.filter(a=>Math.hypot(a[0]-mx,a[1]-my)<=rad*.8));
@@ -2520,9 +2538,9 @@ function ccSquadPart(m){
 }
 function ccN(m){ return (m.chests||0)+(inclSquad?ccSquadPart(m).est:0); }
 function setInclSquad(v){ inclSquad=v; try{ localStorage.setItem("fnSquadChests",v?"1":"0"); }catch(e){} if(cc) renderCC(); if(window.renderSettings) renderSettings();
-  if($("mmSqCh")) $("mmSqCh").classList.toggle("on",v); if(mm&&mm.matches&&mm.matches.length&&$("mmOut")){ const y=scrollY; $("mmOut").innerHTML=""; renderMap(); scrollTo(0,y); } }
+  if($("mmSqCh")) $("mmSqCh").classList.toggle("on",v); if(mm&&mm.matches&&mm.matches.length&&$("mmOut")){ mmRebuild(); } }
 function setInclEst(v){ inclEst=v; try{ localStorage.setItem("fnSquadEst",v?"1":"0"); }catch(e){} if(cc) renderCC(); if(window.renderSettings) renderSettings();
-  if(mm&&mm.matches&&mm.matches.length&&$("mmOut")){ const y=scrollY; $("mmOut").innerHTML=""; renderMap(); scrollTo(0,y); } }
+  if(mm&&mm.matches&&mm.matches.length&&$("mmOut")){ mmRebuild(); } }
 // ---- hot drops: where you land, and how those matches went (from the routes on the Match Map) ----
 const POIS=[["Arlong Park",118.8,607.8],["Buggy's Beachhead",528.3,326.3],["Busy Bay",897.0,978.2],["Cursed Cavern",686.5,633.0],["Friendship Villa",307.8,188.9],["Lantern Landing",391.5,531.8],["Lil' Uzi's Stronghold",799.8,290.2],["Loguetown",484.5,875.4],["Plunder Port",651.5,1107.0],["The $.$. Rocky",925.8,704.6],["The Chest",250.4,351.6],["The Tiger's Eye",948.8,468.4],["Windmill Village",242.5,932.7],["Baratie",921.0,973.4],["Giant's Battlefield",447.2,731.6],["Henry",706.2,997.7],["Nami's Tangerine Grove",196.6,1060.2],["The Salty Skull",709.2,712.3]];
 let hotSel=null;
@@ -2842,7 +2860,7 @@ function applyAppData(d){
           if(p.matches.length){ const keep=mm&&mm.matches&&mm.matches[mmSel]?mm.matches[mmSel].file:null;
             p.file="your replays"; mm=p; mm.available=p.available||p.matches.length;
             if(mmPendingOpen){ const f=mmPendingOpen; mmPendingOpen=null; const j=mm.matches.findIndex(m=>m.file===f); if(j>=0){ mmSel=j; mmT=1e9; stopPlay(); showTab("match-map",true); $("mmOut").innerHTML=""; renderMap(); if(cc) renderCC(); return; } } cleanAll(); const i=keep?mm.matches.findIndex(m=>m.file===keep):-1; if(i>=0) mmSel=i; else { mmSel=0; mmT=1e9; } if(cc) renderCC();
-            if(!(document.activeElement&&document.activeElement.id==="mmNote")){ $("mmOut").innerHTML=""; renderMap(); } } }
+            if(!(document.activeElement&&document.activeElement.id==="mmNote")){ mmRebuild(); } } }
 }
 
 // outfit icons come from the PC app

@@ -16,7 +16,7 @@ using Unreal.Core.Contracts;
 using Unreal.Core.Models;
 using Unreal.Core.Models.Enums;
 
-const int CacheVersion = 15; // 15: emotes, overdrive grenades; 14: ziplines and shockwaves
+const int CacheVersion = 16; // 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
 // 4: downs, keys, kill feed timing
 const int FirstPort = 47123;
 
@@ -658,6 +658,9 @@ static class PathRead
                 double lastT = -10;
                 foreach (var p in pts) if (p.T - lastT >= 5) { head.Add($"{p.T,8:0.0} me {p.X:0},{p.Y:0},{p.Z:0} phase {p.Phase}"); lastT = p.T; }
                 head.Add(MoveNote);
+                head.Add($"reboots: {reader.Reboots.Count} reboot counter changes, {reader.Vans.Count} reboot vans seen");
+                foreach (var rb in reader.Reboots) head.Add($"{rb.T,8:0.0} reboot counter up for actor {rb.Ps}{(reader.PsToPlayer.TryGetValue(rb.Ps, out var rbId) ? " player " + (replay.PlayerData?.FirstOrDefault(pd => pd.Id == rbId)?.PlayerName ?? rbId.ToString()) : "")}");
+                foreach (var vn in reader.Vans) head.Add($"reboot van {vn.Key} at {vn.Value.X:0},{vn.Value.Y:0}");
                 head.Add($"emotes: {myEmotes.Count} by you, {reader.EmoteStarts.Count} by anyone, {reader.EmoteItems.Count} emote items seen");
                 foreach (var mv in myMoves) head.Add($"{mv.T,8:0.0} move {mv.Kind} at {mv.X:0},{mv.Y:0}");
                 foreach (var h in reader.ShockHolds) head.Add($"{h.T,8:0.0} shockwave item held by {h.Pawn}{(pawns.Contains(h.Pawn) ? " (you)" : "")}");
@@ -804,6 +807,9 @@ static class PathRead
         static string? NonEmpty(string? x) => string.IsNullOrEmpty(x) ? null : x;
         JsonObject? Slot(string? id) => CosId(id) is string c ? new JsonObject { ["id"] = c } : null;
         JsonObject? loadout = null; var squad = new JsonArray();
+        // everyone in the squad with their samples, for working out who rebooted whom
+        uint myPsR = recorder is uint recR ? recR : pawns.Select(pw => reader.PawnState.TryGetValue(pw, out var psR) ? psR : 0u).FirstOrDefault(x => x != 0);
+        var crew = new List<(string Name, uint Ps, List<Sample> Pts, bool Me)> { (owner?.PlayerName ?? "You", myPsR, pts, true) };
         // newer replays: each player state carries the outfit it wears (other slots aren't in the replay)
         {
             var cos = owner?.Cosmetics;
@@ -824,6 +830,7 @@ static class PathRead
                 List<(double T, double X, double Y, string Kind)> mMoves;
                 (mpts, mMoves) = reader.MarkMoves(mateActors, mpts);
                 var mEmotes = reader.Emotes(mateActors, mpts);
+                if (psa is uint psC) crew.Add((mate.PlayerName ?? "Teammate", psC, mpts, false));
                 var mpath = new JsonArray(); Sample? ml = null;
                 foreach (var q in mpts)
                 {
@@ -883,6 +890,7 @@ static class PathRead
             ["path"] = path, ["chests"] = chests, ["elims"] = elims, ["downs"] = downs, ["keys"] = keys, ["death"] = death, ["storm"] = storm, ["zones"] = zones,
             ["moves"] = Moves(myMoves),
             ["emotes"] = myEmotes,
+            ["reboots"] = reader.RebootsFor(crew),
         };
     }
     // [t, x, y, "zipline" | "shockwave" | "launchpad"]
@@ -938,6 +946,9 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
         }
         return found;
     }
+    public readonly List<(double T, uint Ps)> Reboots = new();                          // a player's reboot counter went up
+    public readonly Dictionary<int, (double X, double Y)> Vans = new();                   // reboot van locations
+    private readonly Dictionary<uint, uint> _rebootCount = new();
     public readonly List<(double T, uint Pawn)> EmoteStarts = new();                       // a pawn started emoting
     public readonly List<(double T, uint Actor, string Path)> EmoteItems = new();         // which emote (raw property, when the replay has it)
     private readonly HashSet<uint> _emoting = new();
@@ -1109,10 +1120,47 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
 
     private static float Now => Unreal.Core.ReplayReader<FortniteReplay>.CurrentTime;
 
+    protected override void OnNetDeltaRead(uint channelIndex, NetDeltaUpdate update)
+    {
+        base.OnNetDeltaRead(channelIndex, update);
+        if (update.Export is SpawnMachineRepData sm && sm.Location is { } vl && (vl.X != 0 || vl.Y != 0)) Vans[sm.SpawnMachineRepDataHandle] = (vl.X, vl.Y);
+    }
+
+    // [t, x, y, who was rebooted, who rebooted them (or null), true when that was you]
+    public JsonArray RebootsFor(List<(string Name, uint Ps, List<Sample> Pts, bool Me)> crew)
+    {
+        var a = new JsonArray();
+        foreach (var (t, ps) in Reboots.OrderBy(x => x.T))
+        {
+            var who = crew.FirstOrDefault(c => c.Ps == ps && c.Ps != 0); if (who.Pts == null) continue;   // not your squad
+            // where they came back: first spot after the reboot, moved onto the nearest van
+            var back = who.Pts.FirstOrDefault(q => q.T >= t - 1 && q.T <= t + 30);
+            if (back == null) continue;
+            double x = back.X, y = back.Y;
+            var van = Vans.Values.Select(v => (v, d: Math.Sqrt((v.X - x) * (v.X - x) + (v.Y - y) * (v.Y - y)))).OrderBy(v => v.d).FirstOrDefault();
+            if (van.d > 0 && van.d < 8000) { x = van.v.X; y = van.v.Y; }
+            // the rebooter: whoever else in the squad was standing closest to that spot
+            string? by = null; bool byMe = false; double best = 3500;
+            foreach (var c in crew)
+            {
+                if (c.Ps == ps) continue;
+                var p = c.Pts.Where(q => Math.Abs(q.T - t) < 6).OrderBy(q => Math.Abs(q.T - t)).FirstOrDefault(); if (p == null) continue;
+                var d = Math.Sqrt((p.X - x) * (p.X - x) + (p.Y - y) * (p.Y - y)); if (d < best) { best = d; by = c.Name; byMe = c.Me; }
+            }
+            a.Add(new JsonArray(Math.Round(t, 1), Math.Round(x), Math.Round(y), who.Name, by, byMe));
+        }
+        return a;
+    }
+
     protected override void OnExportRead(uint channelIndex, INetFieldExportGroup? exportGroup)
     {
         base.OnExportRead(channelIndex, exportGroup);
         if (exportGroup is FortPlayerState fps && fps.DeathLocation is { } dl) Deaths.Add((Now, dl.X, dl.Y));
+        if (exportGroup is FortPlayerState fpsr && fpsr.RebootCounter is uint rc && Channels[channelIndex]?.ActorId is uint rbActor)
+        {
+            if (rc > _rebootCount.GetValueOrDefault(rbActor)) Reboots.Add((Now, rbActor));
+            _rebootCount[rbActor] = rc;
+        }
         if (exportGroup is FortPlayerState fpsx && Channels[channelIndex]?.ActorId is uint psActor)
         {
             var pid = fpsx.PlayerId is null ? fpsx.PlayerID : (int?)fpsx.PlayerId;
