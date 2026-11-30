@@ -450,6 +450,9 @@ body.mmwide[data-tab="match-map"] .tabs{margin-bottom:10px}
 .mmgrid .mmright .mmctl{gap:5px}
 .mmgrid .mmright .mmbtn{padding:6px 10px;font-size:13px}
 .mmgrid .mmright .mmtog .note{display:none}
+.mmgrid .mmtogleft{margin-top:12px!important;gap:5px;flex-wrap:wrap}
+.mmgrid .mmtogleft .mmbtn{padding:6px 10px;font-size:13px}
+.mmgrid .mmtogleft .note{display:none}
 @media (max-width:1000px){ .mmgrid{display:block;height:auto} .mmgrid .mmleft{overflow:visible} .mmgrid .mmright .mapwrap{aspect-ratio:1146/1175;height:auto;max-height:max(320px, calc(100vh - 150px));margin-top:10px} }
 .mmmore{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .mapwrap{position:relative;display:grid;margin:10px 0 0;width:100%;border-radius:12px;overflow:auto;aspect-ratio:1146/1175;max-height:max(320px, calc(100vh - 150px));overscroll-behavior:contain;touch-action:pan-x pan-y;background:#0a1433;border:1px solid var(--line);-webkit-overflow-scrolling:touch}
@@ -1779,6 +1782,8 @@ function renderMap(exp){
   $("mmGif").onclick=saveMapGif;
   if(innerWidth>1000){ const L=document.querySelector(".mmgrid > .mmleft"), B=document.querySelector(".mmgrid > .mmlb"), Rt=document.querySelector(".mmgrid > .mmright");
     if(L&&B){ const leg=B.querySelector(".mmleg"); while(B.firstChild) L.appendChild(B.firstChild); if(leg) L.appendChild(leg); B.remove(); }
+    // the map buttons go in the left column, just above the map key
+    { const tog=document.querySelector(".mmgrid .mmright .mmtog"), leg=L&&L.querySelector(".mmleg"); if(tog&&L){ tog.classList.add("mmtogleft"); if(leg) L.insertBefore(tog,leg); else L.appendChild(tog); } }
     if(L&&Rt){
       // drag the line between the two sides to resize them
       const sp=document.createElement("div"); sp.className="mmsplit"; sp.title="Drag to resize"; L.after(sp);
