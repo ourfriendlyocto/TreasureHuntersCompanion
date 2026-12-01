@@ -662,6 +662,7 @@ static class PathRead
     public static string HealLabel(string raw)
     {
         var n = raw.ToLowerInvariant();
+        if (n.Contains("teacake")) return "Tea Cake";
         if (n.Contains("bandage")) return "Bandages";
         if (n.Contains("medmist") || n.Contains("med_mist")) return "Med Mist";
         if (n.Contains("medkit")) return "Med Kit";
@@ -674,7 +675,7 @@ static class PathRead
         if (n.Contains("flowberry")) return "Flowberry";
         if (n.Contains("shieldsmall") || n.Contains("minishield") || n.Contains("small")) return "Small Shield Potion";
         if (n.Contains("shield")) return "Shield Potion";
-        var t = raw; foreach (var pre in new[] { "WID_", "B_", "Athena_", "Consumable_", "ConsumableSmall_" }) if (t.StartsWith(pre)) t = t[pre.Length..];
+        var t = raw; foreach (var pre in new[] { "CID_", "WID_", "B_", "Athena_", "Consumable_", "ConsumableSmall_" }) if (t.StartsWith(pre)) t = t[pre.Length..];
         t = System.Text.RegularExpressions.Regex.Replace(t.Replace("_C", "").Replace('_', ' '), "([a-z])([A-Z])", "$1 $2");
         return t.Trim();
     }

@@ -501,10 +501,11 @@ body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6p
 .lo img{width:38px;height:38px;border-radius:7px;object-fit:cover;background:rgba(0,0,0,.25)}
 .lo small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .lo b{display:block;font-size:13px;line-height:1.15}
-.mmtip{position:fixed;z-index:60;display:none;pointer-events:none;background:rgba(8,14,40,.96);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:7px 10px;font-size:13px;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.45);max-width:260px}
-.mmtip div{display:flex;align-items:center;gap:7px;line-height:1.5;white-space:nowrap}
+.mmtip{position:fixed;z-index:60;display:none;pointer-events:none;background:rgba(8,14,40,.96);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:7px 10px;font-size:13px;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.45);max-width:min(380px,92vw)}
+.mmtip div{display:flex;align-items:flex-start;gap:7px;line-height:1.4;padding:1px 0}
+.mmtip div>span{flex:none}
 .mmtip .h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.mmtip em{margin-left:auto;padding-left:12px;font-style:normal;color:#9fb0e6;font-variant-numeric:tabular-nums}
+.mmtip em{margin-left:auto;padding-left:12px;font-style:normal;color:#9fb0e6;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 
 /* bigger, easier to read */
 .pz{font-size:14.5px;padding:5px 11px}
@@ -1576,7 +1577,9 @@ function rebootsSvg(list, tc, t0, size, marks){
 }
 // damage taken: [t, x, y, health lost, shield lost]; heals: [t, x, y, health, shield, item]
 const dmgText=v=>`Took ${Math.round(v[3]+v[4])} damage${v[4]&&v[3]?` (${Math.round(v[4])} shield, ${Math.round(v[3])} health)`:v[4]?" (shield)":""}`;
-const healText=v=>`${v[5]?v[5]+": ":"Healed "}${[v[3]?`+${Math.round(v[3])} health`:"",v[4]?`+${Math.round(v[4])} shield`:""].filter(Boolean).join(", ")}`;
+// tidy item names saved by older versions (e.g. "CID Athena Tea Cake Team Healing" -> "Tea Cake")
+const healName=n=>!n?n:/tea\s*cake/i.test(n)?"Tea Cake":n.replace(/^(CID|WID|B)\s+/i,"").replace(/\bAthena\s+/i,"").replace(/\s*(Team\s*)?Healing$/i,"").trim()||n;
+const healText=v=>`${v[5]?healName(v[5])+": ":"Healed "}${[v[3]?`+${Math.round(v[3])} health`:"",v[4]?`+${Math.round(v[4])} shield`:""].filter(Boolean).join(", ")}`;
 // llamas / supply drops: [t, x, y, "llama"|"drop", who (null = you), by you]; reboot cards: [t, x, y, whose card, picked up by, by you]
 const lootText=v=>`${v[5]?"You":v[4]||"Your squad"} opened a ${v[3]==="llama"?"loot llama":"supply drop"}`;
 const cardText=v=>v[5]?`You grabbed ${v[3]==="you"?"your":v[3]+"'s"} reboot card`:v[4]?`${v[4]} grabbed ${v[3]==="you"?"your":v[3]+"'s"} reboot card`:`${v[3]==="you"?"Your":v[3]+"'s"} reboot card was picked up`;
