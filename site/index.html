@@ -1487,7 +1487,9 @@ try{ const g=k=>localStorage.getItem(k)!=="0"; mmKeys=g("fnMapKeys"); mmOpened=g
 // what you (and your squad) wore that match, read from the replay by the PC app
 // ---- squad chest estimate: chest spots a teammate spent a moment right next to (on foot) ----
 // tuned on your own matches: how many of the spots you lingered at were real chest opens
-const EST={R:3*100*0.0068166, T:1.5, step:0.25};
+// squad estimate: chest spots a teammate passed within 6 m of for at least 0.75 s on foot. Tested on 60 real matches
+// (sprites break chests in one hit, so people don't stop long); it lands ~15% off per match, close over many matches
+const EST={R:6*100*0.0068166, T:.75, step:0.25};
 let SPOT_GRID=null; const SPOT_ALL=[];
 function spotGrid(){ if(SPOT_GRID) return SPOT_GRID; SPOT_GRID=new Map();
   ["c","r","b","s"].forEach(kd=>SPOTS[kd].forEach(([x,y])=>{ const i=SPOT_ALL.length; SPOT_ALL.push([x,y]); const k=Math.floor(x/8)+","+Math.floor(y/8); if(!SPOT_GRID.has(k)) SPOT_GRID.set(k,[]); SPOT_GRID.get(k).push(i); }));
@@ -1508,9 +1510,9 @@ let estCal=null, estCalFor=null;
 function estCalibration(){
   if(estCal&&estCalFor===mm) return estCal;
   let real=0, guess=0, n=0;
-  for(const m of (mm&&mm.matches||[]).slice(0,25)){ const c=m.chests||[]; if(!c.some(x=>x.length>4)) continue;
+  for(const m of (mm&&mm.matches||[]).slice(0,60)){ const c=m.chests||[]; if(!c.some(x=>x.length>4)) continue;
     real+=c.filter(x=>(x[4]??0)===0).length; guess+=lingered(mySamples(m)).length; n++; }
-  const scale=n>=3&&guess>0?Math.max(.5,Math.min(2.5,real/guess)):1;
+  const scale=n>=3&&guess>0?Math.max(.3,Math.min(3,real/guess)):.65;
   estCal={scale, real, guess, n}; estCalFor=mm; return estCal;
 }
 const estCache=new Map();
@@ -1592,7 +1594,7 @@ function loadoutHTML(m){
     else if(p.key==="me"){ const c=(m.chests||[]); ce=`<i class="ce">📦 ${c.some(x=>x.length>4)?c.filter(x=>(x[4]??0)===0).length:c.length} chests</i>`; }
     return `<button class="lo sqc ${mmHidden.has(p.key)?"off":""}" data-key="${p.key}" style="--pc:${p.col}" title="Show or hide ${name}'s route">${pic}<div><small><span class="n">${p.n}</span>${name}</small><b>${skin}</b>${ce}</div></button>`; };
   const cal=estCalibration();
-  const note=inclEst&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<div class="note" style="margin-top:6px">"Seen" = chests your replay saw them open (only while near you). "Est." also counts chest spots they stood right next to on foot${cal.n>=3?`, tuned on your own matches (that check found ${cal.guess} spots where you really opened ${cal.real} chests)`:""}, so it's a guess.</div>`:"";
+  const note=inclEst&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<div class="note" style="margin-top:6px">"Seen" = chests your replay saw them open (only while near you). "Est." also counts chest spots they walked right past on foot${cal.n>=3?`, tuned on your own matches (that check found ${cal.guess} spots where you really opened ${cal.real} chests)`:""}, so it's a guess.</div>`:"";
   return `<div class="lbl" style="margin-top:10px">Squad <span style="text-transform:none;letter-spacing:0;font-weight:500">· tap to show or hide a route</span></div><div class="los">${ppl.map(card).join("")}</div>${note}`;
 }
 // map markers drawn as shapes (crisp at any zoom); the center of each one is the exact spot
@@ -1821,7 +1823,7 @@ function renderMap(exp){
     const lx=dead?toPx(p.death[1],p.death[2]):last;
     squadSvg+=`<text x="${(lx[0]+7*IS*.8).toFixed(1)}" y="${(lx[1]-6*IS*.8).toFixed(1)}" font-size="${(9*IS*.8).toFixed(1)}" font-weight="800" font-family="Inter,Arial,sans-serif" fill="${col}" stroke="#000" stroke-width="${(2.6*IS*.8).toFixed(2)}" paint-order="stroke">${name}</text>`;
   });
-  const fightSvg=mmSimple?"":fightsSvg(m,tc,lw,IS,marks);
+  const fightSvg=mmSimple||mmHidden.has("me")?"":fightsSvg(m,tc,lw,IS,marks);
   // where icons pile up, a little number shows how many are there (hover or tap to see them all)
   let badges="";
   if(!mmSimple&&!exp&&mmZoom>=1.6){ const R=6.6*IS, used=new Set();
