@@ -2209,9 +2209,9 @@ function showImageBox(url){
   d.onclick=e=>{ if(e.target===d||e.target.tagName==="BUTTON") d.remove(); }; document.body.appendChild(d);
 }
 // ---- Match Map sounds: while a match plays out, each thing that pops up plays its sound (a new one cuts off the last) ----
-const MSND={bus:["🚌 Battle bus","a/s_bus.m4a"], chest:["📦 Chest opened"], treasure:["🏆 Treasure"], elim:["❌ Elim","a/s_elim.m4a"], down:["🔻 Knock","a/s_down.m4a"],
-  shield:["🛡️ Shield potion","a/s_shield.m4a"], heal:["➕ Healing","a/s_heal.m4a"], reboot:["♻️ Reboot","a/s_reboot.m4a"], card:["🪪 Reboot card","a/s_card.m4a"],
-  emote:["💃 Emote","a/s_emote.m4a"], rift:["🌌 Rift","a/s_rift.m4a"], zipline:["🪂 Zipline","a/s_zipline.m4a"], shockwave:["💨 Shockwave","a/s_shockwave.m4a"]};
+const MSND={bus:["🚌 Battle bus","a/s_bus.mp4"], chest:["📦 Chest opened"], treasure:["🏆 Treasure"], elim:["❌ Elim","a/s_elim.mp4"], down:["🔻 Knock","a/s_down.mp4"],
+  shield:["🛡️ Shield potion","a/s_shield.mp4"], heal:["➕ Healing","a/s_heal.mp4"], reboot:["♻️ Reboot","a/s_reboot.mp4"], card:["🪪 Reboot card","a/s_card.mp4"],
+  emote:["💃 Emote","a/s_emote.mp4"], rift:["🌌 Rift","a/s_rift.mp4"], zipline:["🪂 Zipline","a/s_zipline.mp4"], shockwave:["💨 Shockwave","a/s_shockwave.mp4"]};
 let mmSnd=true, mmSndOff=new Set(); try{ mmSnd=localStorage.getItem("fnMmSnd")!=="0"; mmSndOff=new Set(JSON.parse(localStorage.getItem("fnMmSndOff")||"[]")); }catch(e){}
 const mmAud=new Audio(); mmAud.preload="auto"; let mmAudStop=null, mmAudTok=0;
 function mmSoundEvents(m){
