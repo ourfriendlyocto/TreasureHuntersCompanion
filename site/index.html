@@ -2715,7 +2715,7 @@ function elimView(){
 }
 // chest spots grouped into small clusters (one stop = a building or two)
 let SPOT_CL=null;
-function spotClusters(){ if(SPOT_CL) return SPOT_CL; const pts=[...(SPOTS.c||[]),...(SPOTS.r||[])].map(p=>({x:p[0],y:p[1],u:0})); SPOT_CL=[];
+function spotClusters(){ if(SPOT_CL) return SPOT_CL; const pts=[...(SPOTS.c||[]),...(SPOTS.r||[]),...(SPOTS.b||[]),...(SPOTS.s||[])].map(p=>({x:p[0],y:p[1],u:0})); // buried and sprite chests count for treasure too SPOT_CL=[];
   pts.forEach(p=>{ if(p.u) return; const g=pts.filter(q=>!q.u&&Math.hypot(q.x-p.x,q.y-p.y)<24); g.forEach(q=>q.u=1);
     SPOT_CL.push({x:g.reduce((a,q)=>a+q.x,0)/g.length, y:g.reduce((a,q)=>a+q.y,0)/g.length, n:g.length}); });
   return SPOT_CL; }
