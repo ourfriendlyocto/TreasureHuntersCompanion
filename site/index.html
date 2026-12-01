@@ -615,6 +615,29 @@ body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6p
 .hdrow.dry .dopen:hover{color:#fff}
 #drySelClr{color:#2fb6ff}
 .hdsel{background:#0b1640;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:3px 6px;font:inherit;font-size:13px;max-width:100%}
+/* 🧭 Map tab */
+body[data-tab="map"] .wrap{max-width:100%;padding-bottom:20px}
+body[data-tab="map"] details[data-sec="map"]{margin:0;padding:0;background:none;border:none;box-shadow:none;border-radius:0;backdrop-filter:none}
+body[data-tab="map"] details[data-sec="map"]>summary{display:none}
+.pmstage{position:relative;height:calc(100vh - 175px);min-height:340px;border-radius:12px;overflow:hidden;background:#0a1a3a;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.pmstage.dragging{cursor:grabbing}.pmstage.planning{cursor:crosshair}
+.pmstage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pmbar{display:flex;flex-wrap:wrap;gap:10px 18px;margin:10px 0 6px}
+.pmbar .mmgrp{display:flex;flex-direction:column;gap:3px}.pmbar .mmgl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.6}.pmbar .mmgb{display:flex;flex-wrap:wrap;gap:5px}
+.pmzoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}.pmzoom .mmbtn{width:36px;height:36px;padding:0;font-size:18px}
+.pmfsx{position:absolute;right:56px;top:10px;display:none}
+body.pmfs .pmstage{position:fixed;inset:0;z-index:9999;height:auto;border-radius:0}body.pmfs .pmfsx{display:block}
+.pmcard{position:absolute;left:10px;top:10px;max-width:min(420px,calc(100% - 70px));background:rgba(10,18,48,.94);border:1px solid #2f4a8a;border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:14px;cursor:default}
+.pmct{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.pmx{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
+.pmcs{line-height:1.45;margin-bottom:8px}.pmcrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.pmname{background:#0b1640;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:14px;min-width:0;flex:1}
+.pmlow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:8px}@media(max-width:900px){.pmlow{grid-template-columns:1fr}}
+.pmlist{display:flex;flex-direction:column;gap:6px}
+.pmr{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.15)}.pmr.on{border-color:#3d5bb0}
+.pmrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pmrt .pmname{flex:none;background:transparent;border-color:transparent;padding:2px 4px;font-weight:700}.pmrt .pmname:focus{border-color:var(--line);background:#0b1640}
+.pmrt small{color:var(--muted);padding:0 4px}
+.pmeye{width:26px;height:26px;border-radius:50%;border:2px solid var(--c);background:none;color:var(--c);font-size:16px;line-height:1;cursor:pointer;flex:none}
+.mmbtn.del{background:#7a1020;border-color:#c0303f}
 .hdrow.hdh{cursor:default;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;background:rgba(0,0,0,.2)}
 </style>
 </head>
@@ -624,6 +647,7 @@ body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6p
   <div class="menuwrap"><button class="menubtn" id="menuBtn" aria-label="Menu" aria-expanded="false" title="Menu">☰</button>
   <nav class="tabs" id="tabs">
     <button data-tab="real-chests" class="on">📊 Chests</button>
+    <button data-tab="map">🧭 Map</button>
     <button data-tab="match-map">🗺️ Match Map</button>
     <button data-tab="tracker">🏆 Tracker</button>
     <button data-tab="simulator">🎁 Simulator</button>
@@ -654,6 +678,11 @@ body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6p
   </div>
 
   <div id="results"><div class="hint">Tap the chest to open it. Results show up here.</div></div>
+
+  <details class="panel" open data-sec="map">
+    <summary>Map</summary>
+    <div id="pmOut"></div>
+  </details>
 
   <details class="panel" open data-sec="match-map">
     <summary>Match map</summary>
@@ -1817,7 +1846,7 @@ function renderMap(exp){
     <div class="mmctl"><button class="mmbtn" id="mmPlay">▶</button><input type="range" id="mmRange" min="${t0}" max="${tEnd}" step="0.5" value="${tc}"><span class="tm" id="mmTime">${mmClock(tc-t0)} / ${mmClock(tEnd-t0)}</span>
       <select id="mmSpeed" class="mmspd" title="Playback speed">${[1,2,5,10,20,30,60,120].map(v=>`<option value="${v}" ${v===mmSpeed?"selected":""}>${v}×</option>`).join("")}</select>
       <button class="mmbtn ${mmFollow?"on":""}" id="mmFollow" title="Keep the map centered on you while it plays (when zoomed in)">🎯 Follow</button></div>
-    <div class="mmctl mmtog"><div class="mmgrp"><span class="mmgl">Map icons</span><div class="mmgb"><button class="mmbtn ${mapShowChests?"on":""}" id="mmChests">📦 Chests</button><button class="mmbtn ${mmAmmo?"on":""}" id="mmAmmo">🟩 Ammo boxes</button><button class="mmbtn ${mmPlaces?"on":""}" id="mmPlaces">🏷️ Names</button></div></div><div class="mmgrp"><span class="mmgl">Along your path</span><div class="mmgb"><button class="mmbtn ${mmStorm?"on":""}" id="mmStorm">🌀 Storm</button><button class="mmbtn ${mmOpened?"on":""}" id="mmOpened" title="The chests and ammo boxes you opened">🧰 Opened chests</button><button class="mmbtn ${mmLoot?"on":""}" id="mmLoot" title="Loot llamas and supply drops your squad opened">🦙 Llamas &amp; drops</button><button class="mmbtn ${mmTre?"on":""}" id="mmTre" title="Treasures and pirate tokens you picked up">💰 Treasures</button>${(m.keys||[]).length?`<button class="mmbtn ${mmKeys?"on":""}" id="mmKeys" title="Where you picked up keys">🔑 Keys</button>`:""}<button class="mmbtn ${mmElims?"on":""}" id="mmElims">✕ Elims</button><button class="mmbtn ${mmDowns?"on":""}" id="mmDowns">▾ Downs</button><button class="mmbtn ${mmDmg?"on":""}" id="mmDmg" title="Where you took damage (not the storm)">💔 Damage taken</button><button class="mmbtn ${mmHeal?"on":""}" id="mmHeal" title="Where you healed, and with what">➕ Healing</button><button class="mmbtn ${mmFights?"on":""}" id="mmFights" title="The enemies near you in each fight">⚔️ Fights</button><button class="mmbtn ${mmReboots?"on":""}" id="mmReboots" title="Where someone in your squad got rebooted">♻️ Reboots</button><button class="mmbtn ${mmCards?"on":""}" id="mmCards" title="Reboot cards your squad picked up">🪪 Reboot cards</button><button class="mmbtn ${mmEmotes?"on":""}" id="mmEmotes" title="Where you (and your squad) emoted">💃 Emotes</button><button class="mmbtn ${mmRifts?"on":""}" id="mmRifts" title="Where you took a rift into the sky">🌌 Rifts</button><button class="mmbtn ${mmMoves?"on":""}" id="mmMoves" title="Zipline and launch pad icons">🪂 Ziplines &amp; pads</button><button class="mmbtn ${mmCars?"on":""}" id="mmCars" title="Where you got in and out of vehicles">🚗 Vehicles</button><button class="mmbtn ${mmLand?"on":""}" id="mmLand" title="Where you jumped from the bus and where you landed">🛬 Jump &amp; landing</button><button class="mmbtn ${mmBus?"on":""}" id="mmBus" title="The battle bus route">🚌 Bus route</button>${(m.squad||[]).some(p=>p.chests&&p.chests.length)||mmCcMatch(m)?.mateChests?`<button class="mmbtn ${inclSquad?"on":""}" id="mmSqCh">👥 Squad Chests</button>`:""}${inclSquad&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<button class="mmbtn ${inclEst?"on":""}" id="mmSqEst" title="Add a guess from the chest spots your teammates stood next to">◌ Squad estimates</button>`:""}</div></div><div class="mmgrp"><span class="mmgl">View</span><div class="mmgb"><button class="mmbtn ${mmSimple?"on":""}" id="mmSimple">🟥 Simple</button><button class="mmbtn" id="mmZoomReset">⤢ Fit</button><button class="mmbtn ${mmFs?"on":""}" id="mmFs" title="Full screen (Esc to leave)">⛶ ${mmFs?"Exit full screen":"Full screen"}</button></div></div><div class="mmgrp"><span class="mmgl">Save &amp; share</span><div class="mmgb"><button class="mmbtn" id="mmSave">💾 Save Image</button><button class="mmbtn" id="mmGif">🎞️ Save GIF</button><button class="mmbtn" id="mmShare" title="A tall picture for Discord or a phone story">📱 Share card</button></div></div><span class="note" style="margin:0">Scroll or pinch to zoom, drag to move</span></div></div>
+    <div class="mmctl mmtog"><div class="mmgrp"><span class="mmgl">Map icons</span><div class="mmgb"><button class="mmbtn ${mapShowChests?"on":""}" id="mmChests">📦 Chests</button><button class="mmbtn ${mmAmmo?"on":""}" id="mmAmmo">🟩 Ammo boxes</button><button class="mmbtn ${mmPlaces?"on":""}" id="mmPlaces">🏷️ Names</button></div></div><div class="mmgrp"><span class="mmgl">Along your path</span><div class="mmgb"><button class="mmbtn ${mmStorm?"on":""}" id="mmStorm">🌀 Storm</button><button class="mmbtn ${mmOpened?"on":""}" id="mmOpened" title="The chests and ammo boxes you opened">🧰 Opened chests</button><button class="mmbtn ${mmLoot?"on":""}" id="mmLoot" title="Loot llamas and supply drops your squad opened">🦙 Llamas &amp; drops</button><button class="mmbtn ${mmTre?"on":""}" id="mmTre" title="Treasures and pirate tokens you picked up">💰 Treasures</button>${(m.keys||[]).length?`<button class="mmbtn ${mmKeys?"on":""}" id="mmKeys" title="Where you picked up keys">🔑 Keys</button>`:""}<button class="mmbtn ${mmElims?"on":""}" id="mmElims">✕ Elims</button><button class="mmbtn ${mmDowns?"on":""}" id="mmDowns">▾ Downs</button><button class="mmbtn ${mmDmg?"on":""}" id="mmDmg" title="Where you took damage (not the storm)">💔 Damage taken</button><button class="mmbtn ${mmHeal?"on":""}" id="mmHeal" title="Where you healed, and with what">➕ Healing</button><button class="mmbtn ${mmFights?"on":""}" id="mmFights" title="The enemies near you in each fight">⚔️ Fights</button><button class="mmbtn ${mmReboots?"on":""}" id="mmReboots" title="Where someone in your squad got rebooted">♻️ Reboots</button><button class="mmbtn ${mmCards?"on":""}" id="mmCards" title="Reboot cards your squad picked up">🪪 Reboot cards</button><button class="mmbtn ${mmEmotes?"on":""}" id="mmEmotes" title="Where you (and your squad) emoted">💃 Emotes</button><button class="mmbtn ${mmRifts?"on":""}" id="mmRifts" title="Where you took a rift into the sky">🌌 Rifts</button><button class="mmbtn ${mmMoves?"on":""}" id="mmMoves" title="Zipline and launch pad icons">🪂 Ziplines &amp; pads</button><button class="mmbtn ${mmCars?"on":""}" id="mmCars" title="Where you got in and out of vehicles">🚗 Vehicles</button><button class="mmbtn ${mmLand?"on":""}" id="mmLand" title="Where you jumped from the bus and where you landed">🛬 Jump &amp; landing</button><button class="mmbtn ${mmBus?"on":""}" id="mmBus" title="The battle bus route">🚌 Bus route</button>${(m.squad||[]).some(p=>p.chests&&p.chests.length)||mmCcMatch(m)?.mateChests?`<button class="mmbtn ${inclSquad?"on":""}" id="mmSqCh">👥 Squad Chests</button>`:""}${inclSquad&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<button class="mmbtn ${inclEst?"on":""}" id="mmSqEst" title="Add a guess from the chest spots your teammates stood next to">◌ Squad estimates</button>`:""}</div></div><div class="mmgrp"><span class="mmgl">View</span><div class="mmgb"><button class="mmbtn ${mmSimple?"on":""}" id="mmSimple">🟥 Simple</button><button class="mmbtn" id="mmZoomReset">⤢ Fit</button><button class="mmbtn ${mmFs?"on":""}" id="mmFs" title="Full screen (Esc to leave)">⛶ ${mmFs?"Exit full screen":"Full screen"}</button></div></div><div class="mmgrp"><span class="mmgl">Save &amp; share</span><div class="mmgb"><button class="mmbtn" id="mmSave">💾 Save Image</button><button class="mmbtn" id="mmGif">🎞️ Save GIF</button><button class="mmbtn" id="mmShare" title="A tall picture for Discord or a phone story">📱 Share card</button><button class="mmbtn" id="mmKeep" title="Keep this match's route on the 🧭 Map tab">💾 Save route</button></div></div><span class="note" style="margin:0">Scroll or pinch to zoom, drag to move</span></div></div>
   ${mmSide?`</div><div class="mmleft mmlb">`:""}
     <div class="mmleg">${PHASES.map(p=>`<span><i style="background:${p.c}"></i>${p.n}</span>`).join("")}<span>⬇ landed</span>${mmMatch()&&mmMatch().bus?`<span style="color:#3ec5ff">››› bus</span>`:""}<span>🟨 chest</span><span style="color:#5fd35a">■ ammo box</span><span style="color:#b9c0d0">■ other</span><span style="color:#ff6b5e">✕ elim</span><span style="color:#ffa04d">▾ down</span><span style="color:#ffd84a">🔑 key</span><span>☠ / 👑 end</span><span style="color:#c58bff">◯ storm</span></div>
     ${timelineHTML(m)}
@@ -1871,6 +1900,7 @@ const TL_IDS=new Set(["mmReboots","mmRifts","mmDmg","mmHeal","mmFights","mmLoot"
     try{ localStorage.setItem("fnMapHidden",JSON.stringify([...mmHidden])); }catch(e){} b.classList.toggle("off",mmHidden.has(k)); mmRebuild(); });
   $("mmSimple").onclick=()=>{ mmSimple=!mmSimple; try{localStorage.setItem("fnMapSimple",mmSimple?"1":"0")}catch(e){} $("mmSimple").classList.toggle("on",mmSimple); renderMap(); };
   $("mmSave").onclick=saveMapImage;
+  if($("mmKeep")) $("mmKeep").onclick=saveMatchRoute;
   $("mmGif").onclick=saveMapGif;
   if(innerWidth>1000){ const L=document.querySelector(".mmgrid > .mmleft"), B=document.querySelector(".mmgrid > .mmlb"), Rt=document.querySelector(".mmgrid > .mmright");
     if(L&&B){ const leg=B.querySelector(".mmleg"); while(B.firstChild) L.appendChild(B.firstChild); if(leg) L.appendChild(leg); B.remove(); }
@@ -2518,7 +2548,7 @@ setTimeout(()=>{
   const kids=[...wrap.children];
   const fb=document.querySelector(".fontbar");
   function show(tab, push){
-    if(!["simulator","match-map","real-chests","tracker","settings"].includes(tab)) tab="real-chests";
+    if(!["simulator","map","match-map","real-chests","tracker","settings"].includes(tab)) tab="real-chests";
     kids.forEach(el=>{ const sec=secOf(el); el.classList.toggle("tabhide", sec!=="all" && sec!==tab); });
     $("ph").classList.toggle("tabhide", tab!=="simulator");
     simTabOn=tab==="simulator"; setHum(humWanted); if(!simTabOn) try{ sfx.pause(); }catch(e){}
@@ -2528,6 +2558,7 @@ setTimeout(()=>{
     if(push && location.hash!=="#"+tab){ try{ history.replaceState(null,"","#"+tab); }catch(e){ location.hash=tab; } }
     if(tab==="settings") renderSettings();
     if(tab==="tracker") renderTracker();
+    if(tab==="map") requestAnimationFrame(renderPm);
     if(tab==="match-map"){ if(innerWidth>1000) scrollTo(0,0); $("mmOut").innerHTML=""; renderMap(); } // map needs its real width to size lines and pins
     else stopPlay();
     window.scrollTo({top:0});
@@ -2736,9 +2767,9 @@ function tipsSvg(m,k){
   return out;
 }
 // a chest-heavy route from a starting place: hop to the cluster with the most chest spots per metre, 8 stops
-function suggestRoute(sx,sy){
+function suggestRoute(sx,sy,n=8){
   const cl=spotClusters(), seen=new Set(), stops=[]; let x=sx, y=sy, len=0;
-  for(let k=0;k<8;k++){ let best=null;
+  for(let k=0;k<n;k++){ let best=null;
     cl.forEach((c,i)=>{ if(seen.has(i)) return; const d=Math.hypot(c.x-x,c.y-y); if(d>230) return; const sc=c.n/(d+30); if(!best||sc>best.sc) best={sc,i,c,d}; });
     if(!best) break; seen.add(best.i);
     // anything within reach of this stop counts as the same stop
@@ -2746,6 +2777,180 @@ function suggestRoute(sx,sy){
     stops.push(best.c); len+=best.d; x=best.c.x; y=best.c.y; }
   return {stops, len};
 }
+// ===================== 🗺️ Map tab: the big map, chest spots, your heatmaps, a route planner and saved routes =====================
+let ROUTES=[]; try{ ROUTES=JSON.parse(localStorage.getItem("fnRoutes")||"[]"); }catch(e){}
+function saveRoutes(){ try{ localStorage.setItem("fnRoutes",JSON.stringify(ROUTES)); }catch(e){} }
+const ROUTE_COLS=["#ffd84a","#4fc3ff","#ff6bd6","#5fff8a","#ff8a1f","#b48cff","#ff4d6d","#2fe0c8"];
+const pm={x:0,y:0,s:0, view:"", plan:false, start:null, stops:8, route:null, focus:null, built:false, lastU:0, raf:0, del:null};
+try{ const o=JSON.parse(localStorage.getItem("fnPm")||"{}"); if(o.view!=null) pm.view=o.view; if(o.stops) pm.stops=o.stops; }catch(e){}
+function pmStore(){ try{ localStorage.setItem("fnPm",JSON.stringify({view:pm.view,stops:pm.stops})); }catch(e){} }
+const pmShown=()=>new Set(ROUTES.filter(r=>r.show).map(r=>r.id));
+function pmStage(){ return $("pmStage"); }
+function pmFitS(){ const st=pmStage(); return st?Math.min(st.clientWidth/MAPW, st.clientHeight/MAPH):1; }
+function pmFit(){ const st=pmStage(); if(!st) return; pm.s=pmFitS(); pm.x=(MAPW-st.clientWidth/pm.s)/2; pm.y=(MAPH-st.clientHeight/pm.s)/2; pmApply(); }
+function pmClamp(){ const st=pmStage(); if(!st) return; const f=pmFitS(); pm.s=Math.max(f*.9,Math.min(f*48,pm.s));
+  const w=st.clientWidth/pm.s, h=st.clientHeight/pm.s;
+  pm.x=w>=MAPW?(MAPW-w)/2:Math.max(-w*.25,Math.min(MAPW-w*.75,pm.x)); pm.y=h>=MAPH?(MAPH-h)/2:Math.max(-h*.25,Math.min(MAPH-h*.75,pm.y)); }
+function pmZoomAt(f,cx,cy){ const st=pmStage(); if(!st) return; const r=st.getBoundingClientRect(); cx=cx==null?r.width/2:cx-r.left; cy=cy==null?r.height/2:cy-r.top;
+  const mx=pm.x+cx/pm.s, my=pm.y+cy/pm.s; pm.s*=f; pmClamp(); pm.x=mx-cx/pm.s; pm.y=my-cy/pm.s; pmClamp(); pmApply(); }
+function pmZoomTo(pts){ const st=pmStage(); if(!st||!pts.length) return;
+  const x0=Math.min(...pts.map(p=>p[0])), x1=Math.max(...pts.map(p=>p[0])), y0=Math.min(...pts.map(p=>p[1])), y1=Math.max(...pts.map(p=>p[1])), pad=50;
+  pm.s=Math.min(st.clientWidth/Math.max(90,x1-x0+2*pad), st.clientHeight/Math.max(90,y1-y0+2*pad)); pmClamp();
+  pm.x=(x0+x1)/2-st.clientWidth/pm.s/2; pm.y=(y0+y1)/2-st.clientHeight/pm.s/2; pmClamp(); pmApply(); }
+function pmApply(){ const sv=$("pmSvg"), st=pmStage(); if(!sv||!st) return;
+  sv.setAttribute("viewBox",`${pm.x.toFixed(2)} ${pm.y.toFixed(2)} ${(st.clientWidth/pm.s).toFixed(2)} ${(st.clientHeight/pm.s).toFixed(2)}`);
+  if(!pm.raf) pm.raf=requestAnimationFrame(()=>{ pm.raf=0; pmLayers(); }); }
+// screen-size dependent layers: chest spots, names, routes (u = map px per screen px)
+function pmLayers(force){ const sv=$("pmSvg"), st=pmStage(); if(!sv||!st) return; const u=1/pm.s;
+  pmTiles();
+  if(force||Math.abs(u-pm.lastU)/Math.max(u,1e-6)>.08){ pm.lastU=u;
+    let s=""; if(mapShowChests||mmAmmo) s+=spotsInner(u).svg; if(mmPlaces) s+=placesInner(u, pm.s/pmFitS());
+    $("pmSpots").innerHTML=s; $("pmRoutes").innerHTML=pmRoutesSvg(u); }
+}
+function pmTiles(){ const g=$("pmTiles"), st=pmStage(); if(!g||!st) return;
+  if(!IS_APP||HD.max<3){ g.innerHTML=""; return; }
+  let z=3+Math.ceil(Math.log2(Math.max(1,pm.s*(window.devicePixelRatio||1)*.85))); z=Math.min(HD.max,z);
+  if(g.dataset.z!=z){ g.dataset.z=z; g.innerHTML=""; }
+  const ts=256/2**(z-3), [ox,oy]=HD.off, x0=pm.x, y0=pm.y, x1=x0+st.clientWidth/pm.s, y1=y0+st.clientHeight/pm.s;
+  const tx0=Math.max(0,Math.floor((x0+ox)/ts)), tx1=Math.floor((x1+ox)/ts), ty0=Math.max(0,Math.floor((y0+oy)/ts)), ty1=Math.floor((y1+oy)/ts);
+  if((tx1-tx0+1)*(ty1-ty0+1)>160) return;
+  for(let tx=tx0;tx<=tx1;tx++) for(let ty=ty0;ty<=ty1;ty++){ const key=`${z}/${tx}/${ty}`; if(g.querySelector(`[data-k="${key}"]`)) continue;
+    const im=document.createElementNS("http://www.w3.org/2000/svg","image"); im.dataset.k=key;
+    im.setAttribute("x",(tx*ts-ox).toFixed(3)); im.setAttribute("y",(ty*ts-oy).toFixed(3)); im.setAttribute("width",(ts+.6/pm.s).toFixed(3)); im.setAttribute("height",(ts+.6/pm.s).toFixed(3));
+    im.setAttribute("href",`/api/tile/${HD.ver}/${key}.webp`); im.addEventListener("error",()=>im.remove()); g.appendChild(im); }
+}
+// one route on the map: line, start flag, numbered stops
+function routeSvg(r, col, u, dim){
+  const pts=r.pts||[], k=u, out=[];
+  if(pts.length>1){ const pl=pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+    out.push(`<polyline points="${pl}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="${7*k}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pl}" fill="none" stroke="${col}" stroke-width="${4*k}" stroke-linejoin="round" stroke-linecap="round" ${r.kind==="plan"?`stroke-dasharray="${10*k} ${5*k}"`:""}/>`); }
+  if(r.start){ const [x,y]=r.start; out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${9*k}" fill="#fff" stroke="#000" stroke-width="${2*k}"/><text x="${x.toFixed(1)}" y="${(y+.5*k).toFixed(1)}" font-size="${11*k}" text-anchor="middle" dominant-baseline="middle">🚩</text>`); }
+  (r.stops||[]).forEach((c,i)=>{ const [x,y]=c, rr=(r.kind==="plan"?11:5.5)*k;
+    out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${col}" stroke="#000" stroke-width="${1.8*k}"/>`+(r.kind==="plan"||(r.stops.length<=40)?`<text x="${x.toFixed(1)}" y="${(y+.5*k).toFixed(1)}" font-size="${(r.kind==="plan"?12:8.5)*k}" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle" font-family="Inter,Arial,sans-serif">${i+1}</text>`:"")); });
+  return `<g opacity="${dim?.55:1}">${out.join("")}</g>`;
+}
+function pmRoutesSvg(u){ let s="";
+  ROUTES.forEach((r,i)=>{ if(r.show) s+=routeSvg(r, r.col||ROUTE_COLS[i%ROUTE_COLS.length], u, pm.route&&pm.plan); });
+  if(pm.route) s+=routeSvg(pm.route, "#ffd84a", u, false);
+  return s; }
+// a route plan from a start point (map px)
+function pmPlanFrom(x,y){
+  const R=suggestRoute(x,y,pm.stops), pts=[[x,y],...R.stops.map(c=>[c.x,c.y])];
+  pm.start=[x,y]; pm.route={kind:"plan", start:[x,y], pts, stops:R.stops.map(c=>[+c.x.toFixed(1),+c.y.toFixed(1),c.n]), spots:R.stops.reduce((a,c)=>a+c.n,0), len:R.len, place:placeOf(x,y)};
+  pmPanel(); pmLayers(true);
+}
+const pmMin=len=>Math.max(1,Math.round((len*PX_M/5.5+0)/60));
+function routeStats(r){ const mt=Math.round((r.len??pathLen(r.pts))*PX_M);
+  return r.kind==="plan"?`${r.stops.length} stops · ~${r.spots} chest spots · ${fmt(mt)} m · ~${pmMin(r.len)} min on foot`
+    :`${r.chests??r.stops.length} chests · ${fmt(mt)} m${r.date?` · ${when(new Date(r.date).getTime())}`:""}`; }
+function pathLen(p){ let l=0; for(let i=1;i<(p||[]).length;i++) l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]); return l; }
+// the panel on the map while planning
+function pmPanel(){ const el=$("pmPlanCard"); if(!el) return;
+  if(!pm.plan){ el.style.display="none"; return; } el.style.display="";
+  const r=pm.route;
+  el.innerHTML=`<div class="pmct"><b>🧭 Plan a route</b><button class="pmx" id="pmPlanX" title="Stop planning">✕</button></div>
+    ${r?`<div class="pmcs">From <b>${hdEsc(/^Wilds near /.test(r.place)?"the wilds near "+r.place.slice(11):r.place)}</b><br>${routeStats(r)}</div>`
+      :`<div class="pmcs">Tap the map where you want to land, or pick a place:</div>`}
+    <div class="pmcrow"><select class="hdsel" id="pmStartSel"><option value="">Start at…</option>${POIS.slice(0,13).map(([n],i)=>`<option value="${i}">${hdEsc(n)}</option>`).join("")}</select>
+      <span class="ccrange">${[5,8,12].map(n=>`<button class="mmbtn ${pm.stops===n?"on":""}" data-pms="${n}">${n} stops</button>`).join("")}</span></div>
+    ${r?`<div class="pmcrow"><input class="pmname" id="pmName" maxlength="40" value="${hdEsc("Route from "+(/^Wilds near /.test(r.place)?r.place.slice(11):r.place))}"><button class="mmbtn on" id="pmSaveR">💾 Save route</button></div><div class="note" style="margin:4px 0 0">Tap somewhere else to start over from there.</div>`:""}`;
+  $("pmPlanX").onclick=()=>pmSetPlan(false);
+  $("pmStartSel").onchange=e=>{ const p=POIS[+e.target.value]; if(p){ pmPlanFrom(p[1],p[2]); pmZoomTo(pm.route.pts); } };
+  el.querySelectorAll("[data-pms]").forEach(b=>b.onclick=()=>{ pm.stops=+b.dataset.pms; pmStore(); if(pm.start) pmPlanFrom(...pm.start); else pmPanel(); });
+  if($("pmSaveR")) $("pmSaveR").onclick=()=>{ const r=pm.route; if(!r) return;
+    ROUTES.unshift({id:Date.now().toString(36), name:($("pmName").value||"My route").slice(0,40), kind:"plan", start:r.start, pts:r.pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]), stops:r.stops, spots:r.spots, len:r.len, place:r.place, created:Date.now(), show:true, col:ROUTE_COLS[ROUTES.length%ROUTE_COLS.length]});
+    saveRoutes(); pm.route=null; pm.start=null; pmSetPlan(false); toast("💾 Route saved"); };
+}
+function pmSetPlan(v){ pm.plan=v; if(!v){ pm.route=null; pm.start=null; } const b=$("pmPlan"); if(b) b.classList.toggle("on",v);
+  const st=pmStage(); if(st) st.classList.toggle("planning",v); pmPanel(); pmSaved(); pmLayers(true); }
+// saved routes, under the map
+function pmSaved(){ const el=$("pmSavedOut"); if(!el) return;
+  if(!ROUTES.length){ el.innerHTML=`<div class="note">No saved routes yet. Use <b>🧭 Plan a route</b> above, or <b>💾 Save route</b> on the Match Map to keep a route from one of your games.</div>`; return; }
+  el.innerHTML=`<div class="pmlist">${ROUTES.map((r,i)=>{ const col=r.col||ROUTE_COLS[i%ROUTE_COLS.length];
+    return `<div class="pmr ${r.show?"on":""}" data-id="${r.id}"><button class="pmeye" data-act="show" title="Show on the map" style="--c:${col}">${r.show?"●":"○"}</button>
+      <div class="pmrt"><input class="pmname" data-act="name" value="${hdEsc(r.name)}" maxlength="40"><small>${r.kind==="plan"?"🧭 Planned":"🎮 From a match"} · ${routeStats(r)}</small></div>
+      <button class="mmbtn" data-act="zoom" title="Zoom to it">🔍</button>${r.kind==="plan"?`<button class="mmbtn" data-act="redo" title="Plan again from the same start">🧭</button>`:""}
+      ${pm.del===r.id?`<button class="mmbtn del" data-act="del2">Delete?</button><button class="mmbtn" data-act="keep">No</button>`:`<button class="mmbtn" data-act="del" title="Delete">🗑️</button>`}</div>`; }).join("")}</div>`;
+  el.querySelectorAll(".pmr").forEach(row=>{ const r=ROUTES.find(x=>x.id===row.dataset.id); if(!r) return;
+    row.querySelectorAll("[data-act]").forEach(b=>{ const a=b.dataset.act;
+      if(a==="name"){ b.onchange=()=>{ r.name=b.value.slice(0,40)||r.name; saveRoutes(); }; return; }
+      b.onclick=()=>{ if(a==="show"){ r.show=!r.show; saveRoutes(); pmSaved(); pmLayers(true); }
+        else if(a==="zoom"){ if(!r.show){ r.show=true; saveRoutes(); pmSaved(); pmLayers(true); } pmZoomTo(r.pts.length?r.pts:r.stops); scrollTo({top:0,behavior:"smooth"}); }
+        else if(a==="redo"){ pmSetPlan(true); pmPlanFrom(...r.start); pmZoomTo(pm.route.pts); scrollTo({top:0,behavior:"smooth"}); }
+        else if(a==="del"){ pm.del=r.id; pmSaved(); }
+        else if(a==="keep"){ pm.del=null; pmSaved(); }
+        else if(a==="del2"){ ROUTES=ROUTES.filter(x=>x!==r); pm.del=null; saveRoutes(); pmSaved(); pmLayers(true); } }; }); });
+}
+// your heatmaps (same as Chests → Your maps), drawn on the big map
+function pmHeat(){ const g=$("pmHeat"), side=$("pmSide"); if(!g) return;
+  g.innerHTML=""; if(side) side.innerHTML="";
+  if(!pm.view) return;
+  if(!mm||!mm.matches||!mm.matches.length||mm.demo){ if(side) side.innerHTML=`<div class="note">Your maps need your matches: open this page from the PC app (or import paths.json on the Match Map).</div>`; return; }
+  const V={land:landingsView,chests:chestsView,elim:elimView}, v=V[pm.view]&&V[pm.view](); if(!v) return;
+  g.innerHTML=String(v.svg||"").replace(placesInner(2.4,1),"");
+  if(side) side.innerHTML=`<div class="lbl" style="margin-top:4px">${{land:"🔥 Landings",chests:"📦 Chests opened",elim:"💀 Eliminated"}[pm.view]} <span style="text-transform:none;letter-spacing:0;font-weight:500">· ${v.sub}</span></div>${v.side||""}${v.note?`<div class="note">${v.note}</div>`:""}`;
+}
+function renderPm(){
+  const out=$("pmOut"); if(!out) return;
+  if(!pm.built){ pm.built=true;
+    out.innerHTML=`<div class="pm">
+      <div class="pmstage" id="pmStage"><svg id="pmSvg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><image href="img/map.jpg" x="0" y="0" width="${MAPW}" height="${MAPH}"/><g id="pmTiles"></g><g id="pmHeat"></g><g id="pmSpots"></g><g id="pmRoutes"></g></svg>
+        <div class="pmcard" id="pmPlanCard" style="display:none"></div>
+        <div class="pmzoom"><button class="mmbtn" id="pmZin" title="Zoom in">＋</button><button class="mmbtn" id="pmZout" title="Zoom out">－</button></div>
+        <button class="mmbtn pmfsx" id="pmFsX">✕ Exit full screen</button></div>
+      <div class="pmbar">
+        <div class="mmgrp"><span class="mmgl">Map icons</span><div class="mmgb"><button class="mmbtn" id="pmChests">📦 Chests</button><button class="mmbtn" id="pmAmmo">🟩 Ammo boxes</button><button class="mmbtn" id="pmNames">🏷️ Names</button></div></div>
+        <div class="mmgrp"><span class="mmgl">Your maps</span><div class="mmgb">${[["","Off"],["land","🔥 Landings"],["chests","📦 Chests opened"],["elim","💀 Eliminated"]].map(([k,t])=>`<button class="mmbtn" data-pmv="${k}">${t}</button>`).join("")}</div></div>
+        <div class="mmgrp"><span class="mmgl">Routes</span><div class="mmgb"><button class="mmbtn" id="pmPlan">🧭 Plan a route</button><button class="mmbtn" id="pmHideAll" title="Hide all saved routes">Hide saved</button></div></div>
+        <div class="mmgrp"><span class="mmgl">View</span><div class="mmgb"><button class="mmbtn" id="pmFit">🔍 Fit</button><button class="mmbtn" id="pmFs">⛶ Full screen</button></div></div>
+      </div>
+      <div class="pmlow"><div class="pmsec"><div class="lbl">💾 Saved routes</div><div id="pmSavedOut"></div></div><div class="pmsec" id="pmSide"></div></div>
+    </div>`;
+    const st=pmStage(), ptrs=new Map(); let drag=null, pinch=null, moved=0;
+    st.addEventListener("wheel",e=>{ e.preventDefault(); pmZoomAt(Math.exp(-e.deltaY*(e.deltaMode?.05:.0016)),e.clientX,e.clientY); },{passive:false});
+    st.addEventListener("pointerdown",e=>{ if(e.target.closest(".pmcard,.pmzoom,.pmfsx")) return; st.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,[e.clientX,e.clientY]); moved=0;
+      if(ptrs.size===1) drag={x:e.clientX,y:e.clientY,px:pm.x,py:pm.y};
+      if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:pm.s}; drag=null; } });
+    st.addEventListener("pointermove",e=>{ if(!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+      if(pinch&&ptrs.size>=2){ const [a,b]=[...ptrs.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); pmZoomAt(pinch.s*d/pinch.d/pm.s,(a[0]+b[0])/2,(a[1]+b[1])/2); moved=99; return; }
+      if(drag){ const dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved=Math.max(moved,Math.hypot(dx,dy)); if(moved>4){ pm.x=drag.px-dx/pm.s; pm.y=drag.py-dy/pm.s; pmClamp(); pmApply(); st.classList.add("dragging"); } } });
+    const up=e=>{ if(!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); st.classList.remove("dragging");
+      if(ptrs.size<2) pinch=null;
+      if(ptrs.size===0){ if(drag&&moved<=4&&pm.plan){ const r=st.getBoundingClientRect(); pmPlanFrom(pm.x+(e.clientX-r.left)/pm.s, pm.y+(e.clientY-r.top)/pm.s); } drag=null; }
+      else if(ptrs.size===1){ const [p]=[...ptrs.values()]; drag={x:p[0],y:p[1],px:pm.x,py:pm.y}; moved=99; } };
+    st.addEventListener("pointerup",up); st.addEventListener("pointercancel",up);
+    st.addEventListener("dblclick",e=>{ if(!pm.plan) pmZoomAt(2,e.clientX,e.clientY); });
+    $("pmZin").onclick=()=>pmZoomAt(1.6); $("pmZout").onclick=()=>pmZoomAt(1/1.6);
+    const tog=(id,get,set,key)=>{ const b=$(id); b.classList.toggle("on",get()); b.onclick=()=>{ set(!get()); try{ localStorage.setItem(key,get()?"1":"0"); }catch(e){} b.classList.toggle("on",get()); spotsKey=""; pmLayers(true); }; };
+    tog("pmChests",()=>mapShowChests,v=>mapShowChests=v,"fnMapChests"); tog("pmAmmo",()=>mmAmmo,v=>mmAmmo=v,"fnMapAmmo"); tog("pmNames",()=>mmPlaces,v=>mmPlaces=v,"fnMapPlaces");
+    out.querySelectorAll("[data-pmv]").forEach(b=>b.onclick=()=>{ pm.view=b.dataset.pmv; pmStore(); out.querySelectorAll("[data-pmv]").forEach(x=>x.classList.toggle("on",x.dataset.pmv===pm.view)); pmHeat(); });
+    $("pmPlan").onclick=()=>pmSetPlan(!pm.plan);
+    $("pmHideAll").onclick=()=>{ ROUTES.forEach(r=>r.show=false); saveRoutes(); pmSaved(); pmLayers(true); };
+    $("pmFit").onclick=pmFit;
+    const fs=v=>{ document.body.classList.toggle("pmfs",v); requestAnimationFrame(()=>{ pmClamp(); pmApply(); pmLayers(true); }); };
+    $("pmFs").onclick=()=>fs(!document.body.classList.contains("pmfs")); $("pmFsX").onclick=()=>fs(false);
+    document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&document.body.classList.contains("pmfs")) fs(false); });
+    addEventListener("resize",()=>{ if(document.body.dataset.tab==="map"){ pmClamp(); pmApply(); } });
+    requestAnimationFrame(pmFit);
+  }
+  out.querySelectorAll("[data-pmv]").forEach(x=>x.classList.toggle("on",x.dataset.pmv===pm.view));
+  ["pmChests","pmAmmo","pmNames"].forEach((id,i)=>$(id).classList.toggle("on",[mapShowChests,mmAmmo,mmPlaces][i]));
+  if(!pm.s) pmFit(); else { pmClamp(); pmApply(); }
+  pmHeat(); pmSaved(); pmPanel(); pmLayers(true);
+}
+// Match Map: keep the route you actually took in this match
+function saveMatchRoute(){
+  const m=mmMatch(); if(!m||!m.path||m.path.length<5) return;
+  const l=landingOf(m), t0=l?l[0]:m.path[0][0], end=m.death?m.death[0]:m.path[m.path.length-1][0];
+  const pts=[]; m.path.forEach(q=>{ if(q[0]<t0||q[0]>end||q[4]===1||q[4]===9) return; const [x,y]=toPx(q[1],q[2]), lp=pts[pts.length-1]; if(!lp||Math.hypot(x-lp[0],y-lp[1])>2.5) pts.push([+x.toFixed(1),+y.toFixed(1)]); });
+  if(pts.length<2) return toast("This match has no route on the ground to save.");
+  const stops=myChestPx(m).filter(c=>c[0]>=t0).map(c=>[+c[1].toFixed(1),+c[2].toFixed(1)]);
+  const place=placeOf(pts[0][0],pts[0][1]), d=new Date(m.start);
+  if(ROUTES.some(r=>r.file&&r.file===m.file)) return toast("This match's route is already saved. Find it on the 🗺️ Map tab.");
+  ROUTES.unshift({id:Date.now().toString(36), name:`${d.toLocaleDateString(undefined,{month:"short",day:"numeric"})} · ${/^Wilds near /.test(place)?place.slice(11):place}`.slice(0,40), kind:"match", file:m.file||null, date:m.start, start:pts[0], pts, stops, chests:stops.length, len:pathLen(pts), created:Date.now(), show:true, col:ROUTE_COLS[ROUTES.length%ROUTE_COLS.length]});
+  saveRoutes(); toast(`💾 Route saved · <a href="#map" style="color:#ffd84a">see it on the Map tab</a>`);
+}
+
 function landingsStats(){ const by=new Map();
   mm.matches.forEach(m=>{ if(!m.path||m.path.length<5) return; const l=landingOf(m); if(!l) return; const [x,y]=toPx(l[1],l[2]), p=placeOf(x,y); if(!by.has(p)) by.set(p,[]); by.get(p).push([x,y]); });
   return [...by].map(([p,a])=>({p,n:a.length,x:a.reduce((s,q)=>s+q[0],0)/a.length,y:a.reduce((s,q)=>s+q[1],0)/a.length})).sort((a,b)=>b.n-a.n); }
