@@ -334,7 +334,7 @@ static string Mime(string p) => Path.GetExtension(p).ToLowerInvariant() switch
     ".jpg" or ".jpeg" => "image/jpeg",
     ".png" => "image/png",
     ".svg" => "image/svg+xml",
-    ".mp4" => "audio/mp4",
+    ".mp4" or ".m4a" => "audio/mp4",
     ".mp3" => "audio/mpeg",
     _ => "application/octet-stream",
 };

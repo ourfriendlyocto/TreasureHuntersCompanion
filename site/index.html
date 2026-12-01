@@ -398,6 +398,7 @@ details.panel[open] summary{margin-bottom:12px}
 .fontbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .setsec{padding:6px 0 10px;border-bottom:1px solid rgba(255,255,255,.07)}
 .setsec:last-child{border-bottom:none}
+.msl{display:flex;flex-wrap:wrap;gap:5px}.msl .mmbtn{font-size:12.5px;padding:4px 8px}.msl .mmbtn:disabled{opacity:.4}
 .updbar{position:fixed;right:14px;bottom:14px;z-index:10000;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:#152043;border:1px solid #2f4a8a;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:14px}
 .setrow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;font-size:15px}
 .setrow .sd{display:block;font-size:12px;color:var(--muted);margin-top:2px;max-width:560px}
@@ -730,6 +731,8 @@ body.pmfs .pmstage{position:fixed;inset:0;z-index:9999;height:auto;border-radius
         <option value="off">No animation</option>
       </select></div>
       <div class="setrow"><span>Sounds</span><span class="ccrange"><button class="mmbtn" id="setSndOn">🔊 On</button><button class="mmbtn" id="setSndOff">🔇 Off</button></span></div>
+      <div class="setrow"><span>Match Map sounds<span class="sd">Play a sound for each thing that pops up while a match plays out</span></span><span class="ccrange"><button class="mmbtn" id="setMsOn">🔊 On</button><button class="mmbtn" id="setMsOff">🔇 Off</button></span></div>
+      <div class="setrow" id="setMsList" style="flex-wrap:wrap"></div>
     </div>
     <div class="setsec">
       <div class="lbl">Font</div>
@@ -1889,7 +1892,7 @@ function renderMap(exp){
     const wrap=$("mmWrap"), inner=$("mmInner"); if(wrap&&inner&&mmZoom>1.2&&!isNaN(x)){ wrap.scrollLeft=inner.offsetLeft+x/MAPW*inner.clientWidth-wrap.clientWidth/2; wrap.scrollTop=inner.offsetTop+y/MAPH*inner.clientHeight-wrap.clientHeight/2; hdUpdate(); } });
   $("mmPlay").onclick=()=>{ if(mmTimer){ stopPlay(); return; } const m=mmMatch(); if(mmT>=m.path[m.path.length-1][0]) mmT=m.path[0][0];
     $("mmPlay").textContent="⏸"; let last=performance.now();
-    mmTimer=setInterval(()=>{ const now=performance.now(); mmT+=(now-last)/1000*mmSpeed; last=now;
+    mmTimer=setInterval(()=>{ const now=performance.now(), was=mmT; mmT+=(now-last)/1000*mmSpeed; last=now; mmSoundsBetween(m,was,Math.min(mmT,m.path[m.path.length-1][0]));
       if(mmT>=m.path[m.path.length-1][0]){ mmT=1e9; stopPlay(); } renderMap(); if(mmFollow) followMe(); },33); };
   $("mmSpeed").onchange=e=>{ mmSpeed=+e.target.value; try{localStorage.setItem("fnMapSpeed",mmSpeed)}catch(_){} };
   $("mmFollow").onclick=()=>{ mmFollow=!mmFollow; try{localStorage.setItem("fnMapFollow",mmFollow?"1":"0")}catch(_){} $("mmFollow").classList.toggle("on",mmFollow); if(mmFollow) followMe(); };
@@ -2205,7 +2208,47 @@ function showImageBox(url){
   d.innerHTML=`<div><img src="${url}" alt="Route map"><p>Long-press (phone) or right-click (computer) the picture to save it.</p><button class="mmbtn">Close</button></div>`;
   d.onclick=e=>{ if(e.target===d||e.target.tagName==="BUTTON") d.remove(); }; document.body.appendChild(d);
 }
-function stopPlay(){ clearInterval(mmTimer); mmTimer=null; const b=$("mmPlay"); if(b) b.textContent="▶"; }
+// ---- Match Map sounds: while a match plays out, each thing that pops up plays its sound (a new one cuts off the last) ----
+const MSND={bus:["🚌 Battle bus","a/s_bus.m4a"], chest:["📦 Chest opened"], treasure:["🏆 Treasure"], elim:["❌ Elim","a/s_elim.m4a"], down:["🔻 Knock","a/s_down.m4a"],
+  shield:["🛡️ Shield potion","a/s_shield.m4a"], heal:["➕ Healing","a/s_heal.m4a"], reboot:["♻️ Reboot","a/s_reboot.m4a"], card:["🪪 Reboot card","a/s_card.m4a"],
+  emote:["💃 Emote","a/s_emote.m4a"], rift:["🌌 Rift","a/s_rift.m4a"], zipline:["🪂 Zipline","a/s_zipline.m4a"], shockwave:["💨 Shockwave","a/s_shockwave.m4a"]};
+let mmSnd=true, mmSndOff=new Set(); try{ mmSnd=localStorage.getItem("fnMmSnd")!=="0"; mmSndOff=new Set(JSON.parse(localStorage.getItem("fnMmSndOff")||"[]")); }catch(e){}
+const mmAud=new Audio(); mmAud.preload="auto"; let mmAudStop=null, mmAudTok=0;
+function mmSoundEvents(m){
+  if(m._snd) return m._snd; const ev=[], add=(t,k,extra)=>{ if(t!=null) ev.push({t,k,...extra}); };
+  const jp=m.path.find(p=>p[4]===1); if(jp) add(jp[0],"bus");
+  myChestPx(m).forEach(c=>add(c[0],"chest"));
+  (m.treasures||[]).forEach(t=>{ const nm=String(t[3]||"").toLowerCase();
+    const it=t[4]?ITEMS.find(i=>i.id==="pirate"):ITEMS.find(i=>nm&&(nm.includes(i.name.toLowerCase())||(VARS[i.id]||[]).some(v=>nm.includes(String(v.name).toLowerCase())||(v.short&&nm.includes(v.short.toLowerCase())))))||ITEMS.find(i=>i.id==="gizmo");
+    add(t[0],"treasure",{it}); });
+  (m.elims||[]).forEach(e=>add(e[0],"elim")); (m.downs||[]).forEach(e=>add(e[0],"down"));
+  (m.heals||[]).forEach(v=>add(v[0],/shield|splash|keg/i.test(healName(v[5])||"")||(!v[5]&&v[4]>v[3])?"shield":"heal"));
+  (m.reboots||[]).forEach(v=>add(v[0],"reboot",{v})); (m.cards||[]).forEach(v=>add(v[0],"card",{v}));
+  (m.emotes||[]).forEach(v=>add(v[0],"emote"));
+  (m.moves||[]).forEach(v=>{ if(v[3]==="rift") add(v[0],"rift"); else if(v[3]==="zipline") add(v[0],"zipline"); else if(v[3]==="shockwave"||v[3]==="launchpad") add(v[0],"shockwave"); });
+  ev.sort((a,b)=>a.t-b.t); m._snd=ev; return ev;
+}
+// is that kind of thing showing on the map right now?
+function mmSndShown(e){ if(mmHidden.has("me")&&!["reboot","card"].includes(e.k)) return false;
+  return ({bus:mmLand,chest:mmOpened,treasure:mmTre,elim:mmElims,down:mmDowns,shield:mmHeal,heal:mmHeal,reboot:mmReboots&&rebootShown(e.v||[]),card:mmCards&&cardShown(e.v||[]),
+    emote:mmEmotes,rift:mmRifts,zipline:mmMoves,shockwave:mmMoves})[e.k]!==false; }
+function mmSoundsBetween(m,a,b){
+  if(muted||!mmSnd) return; const ev=mmSoundEvents(m); let pick=null;
+  for(const e of ev){ if(e.t<=a) continue; if(e.t>b) break; if(!mmSndOff.has(e.k)&&mmSndShown(e)) pick=e; }
+  if(pick) mmPlaySound(pick);
+}
+function mmPlaySound(e){
+  clearTimeout(mmAudStop); mmAud.pause(); const tok=++mmAudTok;
+  let src, start=0, dur=0;
+  if(e.k==="chest"){ const g=ITEMS.find(i=>i.id==="gizmo"); src=g.audio; start=Math.max(0,g.open-SEARCH); dur=1.0; }
+  else if(e.k==="treasure"){ const it=e.it; src=it.audio; start=Math.max(0,(it.open||.9)-SEARCH); }
+  else src=MSND[e.k][1];
+  mmAud.src=src; mmAud.muted=muted;
+  const go=()=>{ if(tok!==mmAudTok) return; try{ mmAud.currentTime=start; }catch(_){} mmAud.play().catch(()=>{}); if(dur) mmAudStop=setTimeout(()=>mmAud.pause(),dur*1000); };
+  if(mmAud.readyState>=1) go(); else mmAud.addEventListener("loadedmetadata",go,{once:true});
+}
+function mmStopSound(){ mmAudTok++; clearTimeout(mmAudStop); try{ mmAud.pause(); }catch(e){} }
+function stopPlay(){ mmStopSound(); clearInterval(mmTimer); mmTimer=null; const b=$("mmPlay"); if(b) b.textContent="▶"; }
 $("mmFile").onchange=e=>{
   const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
   rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(!d.matches||!d.matches.length) throw 0;
@@ -2546,6 +2589,15 @@ function renderSettings(){
 }
 function setMuted(v){ muted=v; try{ sfx.muted=v; setHum(humWanted); }catch(e){} if($("muteBtn")) $("muteBtn").textContent=v?"🔇":"🔊"; try{localStorage.setItem("fnChestMute",v?"1":"0")}catch(_){} renderSettings(); }
 $("setSndOn").onclick=()=>setMuted(false); $("setSndOff").onclick=()=>setMuted(true);
+function renderMsSettings(){
+  $("setMsOn").classList.toggle("on",mmSnd); $("setMsOff").classList.toggle("on",!mmSnd);
+  $("setMsList").innerHTML=`<span class="msl">${Object.entries(MSND).map(([k,[n]])=>`<button class="mmbtn ${mmSndOff.has(k)?"":"on"}" data-ms="${k}" ${mmSnd?"":"disabled"}>${n}</button>`).join("")}</span>`;
+  $("setMsList").querySelectorAll("[data-ms]").forEach(b=>b.onclick=()=>{ const k=b.dataset.ms; mmSndOff.has(k)?mmSndOff.delete(k):mmSndOff.add(k);
+    try{ localStorage.setItem("fnMmSndOff",JSON.stringify([...mmSndOff])); }catch(e){} renderMsSettings(); if(!mmSndOff.has(k)) mmPlaySound({k,it:ITEMS.find(i=>i.id==="gizmo")}); });
+}
+$("setMsOn").onclick=()=>{ mmSnd=true; try{ localStorage.setItem("fnMmSnd","1"); }catch(e){} renderMsSettings(); };
+$("setMsOff").onclick=()=>{ mmSnd=false; mmStopSound(); try{ localStorage.setItem("fnMmSnd","0"); }catch(e){} renderMsSettings(); };
+renderMsSettings();
 try{ const a=localStorage.getItem("fnAnim"); if(a) $("anim").value=a; }catch(e){}
 $("anim").onchange=()=>{ try{ localStorage.setItem("fnAnim",$("anim").value); }catch(e){} };
 setTimeout(()=>{
