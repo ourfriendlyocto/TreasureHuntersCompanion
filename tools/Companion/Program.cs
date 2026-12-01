@@ -1127,7 +1127,7 @@ static class PathRead
             ["bus"] = busOut,
             ["grid"] = grid,
             ["file"] = f.Name,
-            ["start"] = replay.GameData?.UtcTimeStartedMatch ?? f.LastWriteTimeUtc,
+            ["start"] = DateTime.SpecifyKind(replay.GameData?.UtcTimeStartedMatch ?? f.LastWriteTimeUtc, DateTimeKind.Utc),
             ["lengthS"] = replay.Info != null ? replay.Info.LengthInMs / 1000 : 0,
             ["playlist"] = replay.GameData?.CurrentPlaylist,
             ["player"] = owner?.PlayerName,

@@ -1496,11 +1496,11 @@ function timelineEvents(m){
   for(let i=1;i<m.path.length;i++){ const a=m.path[i-1], b=m.path[i]; if((a[4]===3)!==(b[4]===3)){ const p=b[4]===3?b:a, [x,y]=P(p[1],p[2]); add(b[0],"🚗",b[4]===3?"Got in a vehicle":"Got out of a vehicle",x,y); } }
   (m.moves||[]).forEach(v=>{ const M=MOVE[v[3]]; if(!M||(v[3]==="rift"&&!mmRifts)) return; const [x,y]=P(v[1],v[2]); add(v[0],M[1],M[2],x,y); });
   (m.emotes||[]).forEach(v=>{ const [x,y]=P(v[1],v[2]); add(v[0],"💃",`Emoted${v[4]?": "+v[4]:""}`,x,y); });
-  (m.reboots||[]).forEach(v=>{ const [x,y]=P(v[1],v[2]); add(v[0],"♻️",rebootText(v),x,y); });
+  if(mmReboots) (m.reboots||[]).filter(rebootShown).forEach(v=>{ const [x,y]=P(v[1],v[2]); add(v[0],"♻️",rebootText(v),x,y); });
   if(mmDmg) (m.damage||[]).forEach(v=>{ const [x,y]=P(v[1],v[2]); add(v[0],"💔",dmgText(v),x,y,v[3]+v[4]>=40?"":"dim"); });
   if(mmHeal) (m.heals||[]).forEach(v=>{ const [x,y]=P(v[1],v[2]); add(v[0],v[4]>v[3]?"🛡️":"➕",healText(v),x,y,"dim"); });
-  if(mmLoot) (m.loot||[]).filter(v=>v[5]||inclSquad).forEach(v=>{ const [x,y]=P(v[1],v[2]); add(v[0],v[3]==="llama"?"🦙":"🪂",lootText(v),x,y,"big"); });
-  if(mmCards) (m.cards||[]).filter(v=>v[5]||inclSquad).forEach(v=>{ const [x,y]=P(v[1],v[2]); add(v[0],"🪪",cardText(v),x,y); });
+  if(mmLoot) (m.loot||[]).filter(lootShown).forEach(v=>{ const [x,y]=P(v[1],v[2]); add(v[0],v[3]==="llama"?"🦙":"🪂",lootText(v),x,y,"big"); });
+  if(mmCards) (m.cards||[]).filter(cardShown).forEach(v=>{ const [x,y]=P(v[1],v[2]); add(v[0],"🪪",cardText(v),x,y); });
   if(mmFights) (m.fights||[]).forEach(f=>{ const e=f[2]&&f[2][0]&&f[2][0][1]&&f[2][0][1][0]; if(!e) return; const [x,y]=P(e[1],e[2]); add(f[0]+8>f[1]?f[0]:f[0]+8,"⚔️",`Fight with ${f[2].map(w=>w[0]||"Enemy").join(", ")}`,x,y); });
   (m.chests||[]).forEach(c=>{ const [x,y]=P(c[1],c[2]), kd=c[4]??0; add(c[0],kd===0?"🟨":kd===1?"🟩":"⬜",(kd===0?"Chest":kd===1?"Ammo box":"Other container")+(c[3]?" (destroyed)":""),x,y,kd===0?"":"dim"); });
   (m.treasures||[]).forEach(t=>{ const [x,y]=P(t[1],t[2]); add(t[0],t[4]?"🏴‍☠️":"🏆",(t[4]?"Pirate token: ":"Treasure: ")+t[3],x,y,"big"); });
@@ -1571,13 +1571,20 @@ function emotesSvg(list, tc, t0, who, size, marks){
 }
 // reboots: [t, x, y, rebooted, rebooted by (or null), by you]
 const rebootText=v=>v[5]?`You rebooted ${v[3]}`:v[4]?`${v[4]} rebooted ${v[3]}`:`${v[3]} got rebooted`;
+// a teammate unticked in the squad list: hide what's about them (unless you did it)
+const mateOff=n=>!!n&&n!=="you"&&mmHidden.has("sq:"+n);
+const rebootShown=v=>v[5]||!(mateOff(v[3])||mateOff(v[4]));
+const lootShown=v=>v[5]||(inclSquad&&!mateOff(v[4]));
+const cardShown=v=>v[5]||(inclSquad&&!(mateOff(v[3])||mateOff(v[4])));
 function rebootsSvg(list, tc, t0, size, marks){
   if(!mmReboots) return "";
-  return (list||[]).filter(v=>v[0]<=tc&&v[0]>=t0-1).map(v=>{ const [x,y]=toPx(v[1],v[2]); marks.push([x,y,"reboot",rebootText(v),v[0]]); return mark(x,y,"reboot",v[5]?size:size*.8); }).join("");
+  return (list||[]).filter(v=>v[0]<=tc&&v[0]>=t0-1&&rebootShown(v)).map(v=>{ const [x,y]=toPx(v[1],v[2]); marks.push([x,y,"reboot",rebootText(v),v[0]]); return mark(x,y,"reboot",v[5]?size:size*.8); }).join("");
 }
 // damage taken: [t, x, y, health lost, shield lost]; heals: [t, x, y, health, shield, item]
 const dmgText=v=>`Took ${Math.round(v[3]+v[4])} damage${v[4]&&v[3]?` (${Math.round(v[4])} shield, ${Math.round(v[3])} health)`:v[4]?" (shield)":""}`;
 // tidy item names saved by older versions (e.g. "CID Athena Tea Cake Team Healing" -> "Tea Cake")
+// times from the app are UTC but older versions saved them without the "Z", so browsers read them as local time
+function utcStr(s){ return typeof s==="string"&&/T\d/.test(s)&&!/(Z|[+-]\d\d:?\d\d)$/i.test(s)?s+"Z":s; }
 const healName=n=>!n?n:/tea\s*cake/i.test(n)?"Tea Cake":n.replace(/^(CID|WID|B)\s+/i,"").replace(/\bAthena\s+/i,"").replace(/\s*(Team\s*)?Healing$/i,"").trim()||n;
 const healText=v=>`${v[5]?healName(v[5])+": ":"Healed "}${[v[3]?`+${Math.round(v[3])} health`:"",v[4]?`+${Math.round(v[4])} shield`:""].filter(Boolean).join(", ")}`;
 // llamas / supply drops: [t, x, y, "llama"|"drop", who (null = you), by you]; reboot cards: [t, x, y, whose card, picked up by, by you]
@@ -1588,8 +1595,8 @@ function pathExtrasSvg(m, tc, t0, size, marks){
   const on=(list,f)=>(list||[]).filter(v=>v[0]<=tc&&v[0]>=t0-1).forEach(f);
   if(mmDmg) on(m.damage,v=>{ const [x,y]=toPx(v[1],v[2]), amt=v[3]+v[4]; marks.push([x,y,"dmg",dmgText(v),v[0]]); out+=mark(x,y,"dmg",size*Math.min(1.25,.7+amt/150)); });
   if(mmHeal) on(m.heals,v=>{ const [x,y]=toPx(v[1],v[2]); marks.push([x,y,v[4]>v[3]?"shieldup":"heal",healText(v),v[0]]); out+=mark(x,y,v[4]>v[3]?"shieldup":"heal",size*.85); });
-  if(mmLoot) on((m.loot||[]).filter(v=>v[5]||inclSquad),v=>{ const [x,y]=toPx(v[1],v[2]), k=v[3]==="llama"?"llama":"drop"; marks.push([x,y,k,lootText(v),v[0]]); out+=mark(x,y,k,v[5]?size:size*.8); });
-  if(mmCards) on((m.cards||[]).filter(v=>v[5]||inclSquad),v=>{ const [x,y]=toPx(v[1],v[2]); marks.push([x,y,"card",cardText(v),v[0]]); out+=mark(x,y,"card",v[5]?size:size*.8); });
+  if(mmLoot) on((m.loot||[]).filter(lootShown),v=>{ const [x,y]=toPx(v[1],v[2]), k=v[3]==="llama"?"llama":"drop"; marks.push([x,y,k,lootText(v),v[0]]); out+=mark(x,y,k,v[5]?size:size*.8); });
+  if(mmCards) on((m.cards||[]).filter(cardShown),v=>{ const [x,y]=toPx(v[1],v[2]); marks.push([x,y,"card",cardText(v),v[0]]); out+=mark(x,y,"card",v[5]?size:size*.8); });
   return out;
 }
 // fights: [from, to, [[enemy name, [[t, x, y], ...]], ...]] — enemies near you, drawn faintly
@@ -1854,14 +1861,14 @@ function renderMap(exp){
   $("mmPlaces").onclick=()=>{ mmPlaces=!mmPlaces; try{localStorage.setItem("fnMapPlaces",mmPlaces?"1":"0")}catch(e){} $("mmPlaces").classList.toggle("on",mmPlaces); spotsKey=""; renderMap(); };
   $("mmAmmo").onclick=()=>{ mmAmmo=!mmAmmo; try{localStorage.setItem("fnMapAmmo",mmAmmo?"1":"0")}catch(e){} $("mmAmmo").classList.toggle("on",mmAmmo); spotsKey=""; renderMap(); };
   $("mmZoomReset").onclick=()=>setZoom(1);
-const TL_IDS=new Set(["mmRifts","mmDmg","mmHeal","mmFights","mmLoot","mmCards"]); // these also change the timeline
+const TL_IDS=new Set(["mmReboots","mmRifts","mmDmg","mmHeal","mmFights","mmLoot","mmCards"]); // these also change the timeline
   [["mmElims","fnMapElims",()=>mmElims=!mmElims],["mmDowns","fnMapDowns",()=>mmDowns=!mmDowns],["mmEmotes","fnMapEmotes",()=>mmEmotes=!mmEmotes],["mmReboots","fnMapReboots",()=>mmReboots=!mmReboots],["mmOpened","fnMapOpened",()=>mmOpened=!mmOpened],["mmTre","fnMapTre",()=>mmTre=!mmTre],["mmKeys","fnMapKeys",()=>mmKeys=!mmKeys],["mmMoves","fnMapMoves",()=>mmMoves=!mmMoves],["mmCars","fnMapCars",()=>mmCars=!mmCars],["mmLand","fnMapLand",()=>mmLand=!mmLand],["mmBus","fnMapBus",()=>mmBus=!mmBus],["mmRifts","fnMapRifts",()=>mmRifts=!mmRifts],["mmDmg","fnMapDmg",()=>mmDmg=!mmDmg],["mmHeal","fnMapHeal",()=>mmHeal=!mmHeal],["mmFights","fnMapFights",()=>mmFights=!mmFights],["mmLoot","fnMapLoot",()=>mmLoot=!mmLoot],["mmCards","fnMapCards",()=>mmCards=!mmCards]].forEach(([id,key,flip])=>{
     if($(id)) $(id).onclick=()=>{ const v=flip(); try{localStorage.setItem(key,v?"1":"0")}catch(e){} $(id).classList.toggle("on",v); if(TL_IDS.has(id)) mmRebuild(); else renderMap(); }; });
   if($("mmSqCh")) $("mmSqCh").onclick=()=>setInclSquad(!inclSquad);
   if($("mmSqEst")) $("mmSqEst").onclick=()=>setInclEst(!inclEst);
   $("mmStorm").onclick=()=>{ mmStorm=!mmStorm; try{localStorage.setItem("fnMapStorm",mmStorm?"1":"0")}catch(e){} $("mmStorm").classList.toggle("on",mmStorm); renderMap(); };
   document.querySelectorAll("#mmOut .sqc").forEach(b=>b.onclick=()=>{ const k=b.dataset.key; if(mmHidden.has(k)) mmHidden.delete(k); else mmHidden.add(k);
-    try{ localStorage.setItem("fnMapHidden",JSON.stringify([...mmHidden])); }catch(e){} b.classList.toggle("off",mmHidden.has(k)); renderMap(); });
+    try{ localStorage.setItem("fnMapHidden",JSON.stringify([...mmHidden])); }catch(e){} b.classList.toggle("off",mmHidden.has(k)); mmRebuild(); });
   $("mmSimple").onclick=()=>{ mmSimple=!mmSimple; try{localStorage.setItem("fnMapSimple",mmSimple?"1":"0")}catch(e){} $("mmSimple").classList.toggle("on",mmSimple); renderMap(); };
   $("mmSave").onclick=saveMapImage;
   $("mmGif").onclick=saveMapGif;
@@ -2165,7 +2172,7 @@ $("mmFile").onchange=e=>{
   const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
   rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(!d.matches||!d.matches.length) throw 0;
       const total=d.matches.length;
-      d.matches=d.matches.filter(m=>m.path&&m.path.length>4).sort((a,b)=>new Date(b.start)-new Date(a.start)); d.file=f.name;
+      d.matches=d.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),m)).sort((a,b)=>new Date(b.start)-new Date(a.start)); d.file=f.name;
       if(!d.matches.length){ $("mmOut").innerHTML=`<div class="cres"><div class="sub2">This file has ${total} match${total===1?"":"es"}, but none of them have any path points. ReplayPaths couldn't find your movement in those replays.</div></div>`; e.target.value=""; return; }
       mm=d; cleanAll(); mmSel=0; mmT=1e9; try{ localStorage.setItem("fnPaths",JSON.stringify(d)); }catch(_){} if(cc) renderCC();
       $("mmOut").innerHTML=""; renderMap();
@@ -2559,7 +2566,7 @@ const prettyMode=p=>{ if(!p) return "Battle Royale"; let x=p.replace(/^Playlist_
   return x.replace(/\bDefault\b ?/i,"").trim()||"Battle Royale"; };
 function ccFromJson(d){
   const ms=(d.Matches||[]).filter(m=>m.IsBattleRoyale!==false && !m.NotTrackedOwner);
-  return ms.map(m=>({ file:m.ReplayFile||null, t:m.MatchStartUtc||m.AnalyzedAtUtc, mode:prettyMode(m.Playlist), player:m.PlayerName||"", id:m.EpicId||m.PlayerName||"",
+  return ms.map(m=>({ file:m.ReplayFile||null, t:utcStr(m.MatchStartUtc||m.AnalyzedAtUtc), mode:prettyMode(m.Playlist), player:m.PlayerName||"", id:m.EpicId||m.PlayerName||"",
     place:m.Placement??null, players:m.TotalPlayers??null, elims:m.Eliminations??null, chests:m.ChestsOpened||0, ammo:m.AmmoBoxesOpened||0,
     tre:(m.TreasureFinds||[]).map(f=>f.DisplayName||f.Item||f.PrizeId||"Treasure"), pirate:(m.TreasureFinds||[]).some(f=>f.IsPirateToken),
     mates:(m.Teammates||[]).map(t=>({name:t.Name, chests:t.ChestsSeen||0})), mateChests:(m.Teammates||[]).reduce((a,t)=>a+(t.ChestsSeen||0),0) }));
@@ -2939,7 +2946,7 @@ function applyAppData(d){
           const prof=cc&&cc.live&&ids[cc.profile]?cc.profile:Object.keys(ids).sort((a,b)=>ids[b]-ids[a])[0];
           cc={live:true, file:"your replays", at:Date.now(), matches:ms, profile:prof}; renderCC(); }
         // match map
-        const p=d.paths; if(p&&p.matches){ p.matches=p.matches.filter(m=>m.path&&m.path.length>4).sort((a,b)=>new Date(b.start)-new Date(a.start));
+        const p=d.paths; if(p&&p.matches){ p.matches=p.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),m)).sort((a,b)=>new Date(b.start)-new Date(a.start));
           if(p.matches.length){ const keep=mm&&mm.matches&&mm.matches[mmSel]?mm.matches[mmSel].file:null;
             p.file="your replays"; mm=p; mm.available=p.available||p.matches.length;
             if(mmPendingOpen){ const f=mmPendingOpen; mmPendingOpen=null; const j=mm.matches.findIndex(m=>m.file===f); if(j>=0){ mmSel=j; mmT=1e9; stopPlay(); showTab("match-map",true); $("mmOut").innerHTML=""; renderMap(); if(cc) renderCC(); return; } } cleanAll(); const i=keep?mm.matches.findIndex(m=>m.file===keep):-1; if(i>=0) mmSel=i; else { mmSel=0; mmT=1e9; } if(cc) renderCC();
