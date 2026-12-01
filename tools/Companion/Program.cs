@@ -16,7 +16,7 @@ using Unreal.Core.Contracts;
 using Unreal.Core.Models;
 using Unreal.Core.Models.Enums;
 
-const int CacheVersion = 21; // 21: rift vs launch pad; 20: health from FortHealthSet; 19: rifts; 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
+const int CacheVersion = 22; // 22: health from unnamed health set blocks; 21: rift vs launch pad; 20: health from FortHealthSet; 19: rifts; 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
 // 4: downs, keys, kill feed timing
 const int FirstPort = 47123;
 
@@ -1206,14 +1206,17 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
     public int RawHealth; public readonly HashSet<string> RawHealthGroups = new();
     public readonly Dictionary<int, string> HsNames = new();                              // FortHealthSet handle -> field name
     public readonly List<(double T, uint Actor, int H, float V)> RawHs = new();
-    public string HsNote = "";
+    public string HsNote = ""; public int RawHsUnnamed;
 
     // FortHealthSet comes in undecoded: its fields are blocks of BaseValue, CurrentValue, ... one block per attribute.
     // Work out which block is health (starts at 100) and which is shield (starts at 0, goes up), then feed Hp like the old decoder did.
     public void DecodeHealth(ICollection<uint> mine)
     {
         var rows = RawHs.Where(r => mine.Contains(r.Actor)).ToList();
+        HsNote = $"health set: {RawHs.Count} raw values ({RawHsUnnamed} from unnamed blocks) on {RawHs.Select(r => r.Actor).Distinct().Count()} actors, {rows.Count} yours (you: {string.Join(",", mine)}; busiest: {string.Join(",", RawHs.GroupBy(r => r.Actor).OrderByDescending(g => g.Count()).Take(4).Select(g => $"{g.Key}x{g.Count()}"))})";
         if (rows.Count == 0) return;
+        // handles we never saw by name (only in unnamed blocks): assume 9 fields per attribute, BaseValue first, CurrentValue second
+        foreach (var h in rows.Select(r => r.H).Distinct()) if (!HsNames.ContainsKey(h)) HsNames[h] = (h % 9) switch { 0 => "BaseValue", 1 => "CurrentValue", _ => $"#{h}" };
         var handles = HsNames.Keys.OrderBy(h => h).ToList();
         var block = new Dictionary<int, int>(); int b = -1;
         foreach (var h in handles) { if (HsNames[h] == "BaseValue" || b < 0) b++; block[h] = b; }
@@ -1225,7 +1228,7 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
         var shield = vary.FirstOrDefault(x => x.H != health.H && x.V[0].V < 0.5 && x.V.Max(r => r.V) > 0);
         if (health.V == null && vary.Count > 0) health = vary[0];
         if (shield.V == null) shield = vary.FirstOrDefault(x => x.H != health.H);
-        HsNote = $"health set: {handles.Count} fields, current values at [{string.Join(",", series.Select(x => $"#{x.H}({x.V.Count}:{x.V[0].V:0}..{x.V.Max(r => r.V):0})"))}] -> health #{(health.V != null ? health.H : -1)}, shield #{(shield.V != null ? shield.H : -1)}";
+        HsNote += $"; {handles.Count} fields, current values at [{string.Join(",", series.Select(x => $"#{x.H}({x.V.Count}:{x.V[0].V:0}..{x.V.Max(r => r.V):0})"))}] -> health #{(health.V != null ? health.H : -1)}, shield #{(shield.V != null ? shield.H : -1)}";
         foreach (var a in mine)
         {
             var list = new List<(double T, float? H, float? S)>();
@@ -1346,6 +1349,24 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
         {
             RawHealth++;
             if (RawHealthGroups.Add(group)) Debug?.Add($"{Now,8:0.0} health group read raw: {group} .{field} {bits}b");
+            // the health set's class isn't always known yet: then the whole property block comes in raw, so read its handles ourselves
+            if (group.StartsWith("?") && field == "raw+replayout" && Channels[ch]?.ActorId is uint ra)
+            {
+                try
+                {
+                    var br = new Unreal.Core.BitReader(new ReadOnlyMemory<byte>(data), bits);
+                    br.ReadBit(); // checksum flag
+                    while (!br.AtEnd() && !br.IsError)
+                    {
+                        var hdl = br.ReadIntPacked(); if (hdl == 0 || br.IsError) break; hdl--;
+                        var nb = br.ReadIntPacked(); if (br.IsError || nb > br.GetBitsLeft()) break; if (nb == 0) continue;
+                        var bytes = br.ReadBits((int)nb).ToArray();
+                        if (nb == 32 && bytes.Length >= 4) { var fv = BitConverter.ToSingle(bytes, 0); if (float.IsFinite(fv) && fv >= 0 && fv < 100000) { RawHs.Add((Now, ra, (int)hdl, fv)); RawHsUnnamed++; } }
+                    }
+                }
+                catch { }
+                return;
+            }
             var hashAt = field.LastIndexOf('#');
             if (bits == 32 && data.Length >= 4 && hashAt > 0 && int.TryParse(field[(hashAt + 1)..], out var hnd) && Channels[ch]?.ActorId is uint ha)
             {
