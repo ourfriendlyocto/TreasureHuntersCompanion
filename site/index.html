@@ -636,6 +636,10 @@ body.pmfs .pmstage{position:fixed;inset:0;z-index:9999;height:auto;border-radius
 .pmr{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.15)}.pmr.on{border-color:#3d5bb0}
 .pmrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pmrt .pmname{flex:none;background:transparent;border-color:transparent;padding:2px 4px;font-weight:700}.pmrt .pmname:focus{border-color:var(--line);background:#0b1640}
 .pmrt small{color:var(--muted);padding:0 4px}
+.pmpickw{position:relative}.pmpick{position:absolute;bottom:calc(100% + 6px);left:0;z-index:50;min-width:260px;max-width:min(380px,90vw);max-height:50vh;overflow:auto;background:#0f1a44;border:1px solid #2f4a8a;border-radius:12px;padding:8px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+.pmpt{display:flex;gap:6px;margin-bottom:6px}.pmpi{display:flex;align-items:center;gap:8px;padding:6px;border-radius:8px;cursor:pointer}.pmpi:hover{background:rgba(255,255,255,.06)}
+.pmpi i{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid #000}.pmpi span{display:flex;flex-direction:column;font-size:14px;min-width:0}.pmpi small{color:var(--muted);font-size:12px}
+.pmchk{position:relative;flex:none;cursor:pointer}.pmchk input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.pmchk i{display:block;width:22px;height:22px;border-radius:6px;border:2px solid var(--c)}.pmchk input:checked+i{background:var(--c)}.pmchk input:checked+i::after{content:"✓";display:block;text-align:center;color:#000;font-weight:900;font-size:14px;line-height:18px}
 .pmeye{width:26px;height:26px;border-radius:50%;border:2px solid var(--c);background:none;color:var(--c);font-size:16px;line-height:1;cursor:pointer;flex:none}
 .mmbtn.del{background:#7a1020;border-color:#c0303f}
 .hdrow.hdh{cursor:default;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;background:rgba(0,0,0,.2)}
@@ -2781,8 +2785,8 @@ function suggestRoute(sx,sy,n=8){
 let ROUTES=[]; try{ ROUTES=JSON.parse(localStorage.getItem("fnRoutes")||"[]"); }catch(e){}
 function saveRoutes(){ try{ localStorage.setItem("fnRoutes",JSON.stringify(ROUTES)); }catch(e){} }
 const ROUTE_COLS=["#ffd84a","#4fc3ff","#ff6bd6","#5fff8a","#ff8a1f","#b48cff","#ff4d6d","#2fe0c8"];
-const pm={x:0,y:0,s:0, view:"", plan:false, start:null, stops:8, route:null, focus:null, built:false, lastU:0, raf:0, del:null};
-try{ const o=JSON.parse(localStorage.getItem("fnPm")||"{}"); if(o.view!=null) pm.view=o.view; if(o.stops) pm.stops=o.stops; }catch(e){}
+const pm={x:0,y:0,s:0, view:"", plan:false, start:null, stops:7000, route:null, focus:null, built:false, lastU:0, raf:0, del:null};
+try{ const o=JSON.parse(localStorage.getItem("fnPm")||"{}"); if(o.view!=null) pm.view=o.view; if(o.stops>=1000) pm.stops=o.stops; }catch(e){}
 function pmStore(){ try{ localStorage.setItem("fnPm",JSON.stringify({view:pm.view,stops:pm.stops})); }catch(e){} }
 const pmShown=()=>new Set(ROUTES.filter(r=>r.show).map(r=>r.id));
 function pmStage(){ return $("pmStage"); }
@@ -2825,8 +2829,9 @@ function routeSvg(r, col, u, dim){
   if(pts.length>1){ const pl=pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
     out.push(`<polyline points="${pl}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="${7*k}" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pl}" fill="none" stroke="${col}" stroke-width="${4*k}" stroke-linejoin="round" stroke-linecap="round" ${r.kind==="plan"?`stroke-dasharray="${10*k} ${5*k}"`:""}/>`); }
   if(r.start){ const [x,y]=r.start; out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${9*k}" fill="#fff" stroke="#000" stroke-width="${2*k}"/><text x="${x.toFixed(1)}" y="${(y+.5*k).toFixed(1)}" font-size="${11*k}" text-anchor="middle" dominant-baseline="middle">🚩</text>`); }
-  (r.stops||[]).forEach((c,i)=>{ const [x,y]=c, rr=(r.kind==="plan"?11:5.5)*k;
-    out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${col}" stroke="#000" stroke-width="${1.8*k}"/>`+(r.kind==="plan"||(r.stops.length<=40)?`<text x="${x.toFixed(1)}" y="${(y+.5*k).toFixed(1)}" font-size="${(r.kind==="plan"?12:8.5)*k}" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle" font-family="Inter,Arial,sans-serif">${i+1}</text>`:"")); });
+  const big=r.kind==="plan"&&r.stops.length<=20;
+  (r.stops||[]).forEach((c,i)=>{ const [x,y]=c, rr=(big?11:r.kind==="plan"?7.5:5.5)*k;
+    out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${col}" stroke="#000" stroke-width="${1.8*k}"/>`+(r.kind==="plan"||(r.stops.length<=40)?`<text x="${x.toFixed(1)}" y="${(y+.5*k).toFixed(1)}" font-size="${(big?12:r.kind==="plan"?(i+1>99?6:7.5):8.5)*k}" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle" font-family="Inter,Arial,sans-serif">${i+1}</text>`:"")); });
   return `<g opacity="${dim?.55:1}">${out.join("")}</g>`;
 }
 function pmRoutesSvg(u){ let s="";
@@ -2834,14 +2839,36 @@ function pmRoutesSvg(u){ let s="";
   if(pm.route) s+=routeSvg(pm.route, "#ffd84a", u, false);
   return s; }
 // a route plan from a start point (map px)
+// a long chest route like a real grind: keeps hopping to the best nearby chest spots, mostly moving forward
+// (turning back costs), until it has covered the distance you picked (map px)
+let SPOT_DENS=null;
+function longRoute(sx,sy,target){
+  const cl=spotClusters();
+  if(!SPOT_DENS) SPOT_DENS=cl.map(c=>cl.reduce((a,o)=>a+(Math.hypot(o.x-c.x,o.y-c.y)<70?o.n:0),0));
+  const used=new Uint8Array(cl.length), stops=[]; let x=sx, y=sy, len=0, hx=0, hy=0;
+  for(let guard=0; len<target && guard<400; guard++){
+    let best=null;
+    for(const lim of [160,320,650]){
+      for(let i=0;i<cl.length;i++){ if(used[i]) continue; const c=cl[i], dx=c.x-x, dy=c.y-y, d=Math.hypot(dx,dy); if(d>lim||d<1) continue;
+        let dir=1; if(hx||hy){ const cs=(dx*hx+dy*hy)/d; dir=.35+.65*(cs+1)/2; }
+        const sc=(c.n+.25*SPOT_DENS[i])/(d+25)*dir; if(!best||sc>best.sc) best={sc,i,c,d,dx,dy}; }
+      if(best) break; }
+    if(!best) break;
+    used[best.i]=1; let n=best.c.n;
+    cl.forEach((c,i)=>{ if(!used[i]&&Math.hypot(c.x-best.c.x,c.y-best.c.y)<16){ used[i]=1; n+=c.n; } });
+    stops.push({x:best.c.x,y:best.c.y,n}); len+=best.d;
+    const nx=best.dx/best.d, ny=best.dy/best.d; hx=hx*.55+nx*.45; hy=hy*.55+ny*.45; const hl=Math.hypot(hx,hy)||1; hx/=hl; hy/=hl;
+    x=best.c.x; y=best.c.y; }
+  return {stops, len};
+}
 function pmPlanFrom(x,y){
-  const R=suggestRoute(x,y,pm.stops), pts=[[x,y],...R.stops.map(c=>[c.x,c.y])];
+  const R=longRoute(x,y,pm.stops/PX_M), pts=[[x,y],...R.stops.map(c=>[c.x,c.y])];
   pm.start=[x,y]; pm.route={kind:"plan", start:[x,y], pts, stops:R.stops.map(c=>[+c.x.toFixed(1),+c.y.toFixed(1),c.n]), spots:R.stops.reduce((a,c)=>a+c.n,0), len:R.len, place:placeOf(x,y)};
   pmPanel(); pmLayers(true);
 }
 const pmMin=len=>Math.max(1,Math.round((len*PX_M/5.5+0)/60));
 function routeStats(r){ const mt=Math.round((r.len??pathLen(r.pts))*PX_M);
-  return r.kind==="plan"?`${r.stops.length} stops · ~${r.spots} chest spots · ${fmt(mt)} m · ~${pmMin(r.len)} min on foot`
+  return r.kind==="plan"?`${r.stops.length} stops · ~${r.spots} chest spots · ${mt>=1000?(mt/1000).toFixed(1)+" km":fmt(mt)+" m"} · ~${pmMin(r.len)} min on foot`
     :`${r.chests??r.stops.length} chests · ${fmt(mt)} m${r.date?` · ${when(new Date(r.date).getTime())}`:""}`; }
 function pathLen(p){ let l=0; for(let i=1;i<(p||[]).length;i++) l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]); return l; }
 // the panel on the map while planning
@@ -2852,7 +2879,7 @@ function pmPanel(){ const el=$("pmPlanCard"); if(!el) return;
     ${r?`<div class="pmcs">From <b>${hdEsc(/^Wilds near /.test(r.place)?"the wilds near "+r.place.slice(11):r.place)}</b><br>${routeStats(r)}</div>`
       :`<div class="pmcs">Tap the map where you want to land, or pick a place:</div>`}
     <div class="pmcrow"><select class="hdsel" id="pmStartSel"><option value="">Start at…</option>${POIS.slice(0,13).map(([n],i)=>`<option value="${i}">${hdEsc(n)}</option>`).join("")}</select>
-      <span class="ccrange">${[5,8,12].map(n=>`<button class="mmbtn ${pm.stops===n?"on":""}" data-pms="${n}">${n} stops</button>`).join("")}</span></div>
+      <span class="ccrange">${[[2000,"Short · 2 km"],[4000,"Half a game · 4 km"],[7000,"Full game · 7 km"]].map(([n,t])=>`<button class="mmbtn ${pm.stops===n?"on":""}" data-pms="${n}">${t}</button>`).join("")}</span></div>
     ${r?`<div class="pmcrow"><input class="pmname" id="pmName" maxlength="40" value="${hdEsc("Route from "+(/^Wilds near /.test(r.place)?r.place.slice(11):r.place))}"><button class="mmbtn on" id="pmSaveR">💾 Save route</button></div><div class="note" style="margin:4px 0 0">Tap somewhere else to start over from there.</div>`:""}`;
   $("pmPlanX").onclick=()=>pmSetPlan(false);
   $("pmStartSel").onchange=e=>{ const p=POIS[+e.target.value]; if(p){ pmPlanFrom(p[1],p[2]); pmZoomTo(pm.route.pts); } };
@@ -2865,21 +2892,31 @@ function pmSetPlan(v){ pm.plan=v; if(!v){ pm.route=null; pm.start=null; } const 
   const st=pmStage(); if(st) st.classList.toggle("planning",v); pmPanel(); pmSaved(); pmLayers(true); }
 // saved routes, under the map
 function pmSaved(){ const el=$("pmSavedOut"); if(!el) return;
+  if($("pmPickN")){ const n=ROUTES.filter(r=>r.show).length; $("pmPickN").textContent=ROUTES.length?`(${n}/${ROUTES.length})`:""; }
+  if($("pmPickList")&&!$("pmPickList").hidden) pmPickList();
   if(!ROUTES.length){ el.innerHTML=`<div class="note">No saved routes yet. Use <b>🧭 Plan a route</b> above, or <b>💾 Save route</b> on the Match Map to keep a route from one of your games.</div>`; return; }
   el.innerHTML=`<div class="pmlist">${ROUTES.map((r,i)=>{ const col=r.col||ROUTE_COLS[i%ROUTE_COLS.length];
-    return `<div class="pmr ${r.show?"on":""}" data-id="${r.id}"><button class="pmeye" data-act="show" title="Show on the map" style="--c:${col}">${r.show?"●":"○"}</button>
+    return `<div class="pmr ${r.show?"on":""}" data-id="${r.id}"><label class="pmchk" title="Show on the map" style="--c:${col}"><input type="checkbox" data-act="show" ${r.show?"checked":""}><i></i></label>
       <div class="pmrt"><input class="pmname" data-act="name" value="${hdEsc(r.name)}" maxlength="40"><small>${r.kind==="plan"?"🧭 Planned":"🎮 From a match"} · ${routeStats(r)}</small></div>
       <button class="mmbtn" data-act="zoom" title="Zoom to it">🔍</button>${r.kind==="plan"?`<button class="mmbtn" data-act="redo" title="Plan again from the same start">🧭</button>`:""}
       ${pm.del===r.id?`<button class="mmbtn del" data-act="del2">Delete?</button><button class="mmbtn" data-act="keep">No</button>`:`<button class="mmbtn" data-act="del" title="Delete">🗑️</button>`}</div>`; }).join("")}</div>`;
   el.querySelectorAll(".pmr").forEach(row=>{ const r=ROUTES.find(x=>x.id===row.dataset.id); if(!r) return;
     row.querySelectorAll("[data-act]").forEach(b=>{ const a=b.dataset.act;
       if(a==="name"){ b.onchange=()=>{ r.name=b.value.slice(0,40)||r.name; saveRoutes(); }; return; }
-      b.onclick=()=>{ if(a==="show"){ r.show=!r.show; saveRoutes(); pmSaved(); pmLayers(true); }
+      if(a==="show"){ b.onchange=()=>{ r.show=b.checked; saveRoutes(); pmSaved(); pmLayers(true); }; return; }
+      b.onclick=()=>{ if(false){}
         else if(a==="zoom"){ if(!r.show){ r.show=true; saveRoutes(); pmSaved(); pmLayers(true); } pmZoomTo(r.pts.length?r.pts:r.stops); scrollTo({top:0,behavior:"smooth"}); }
         else if(a==="redo"){ pmSetPlan(true); pmPlanFrom(...r.start); pmZoomTo(pm.route.pts); scrollTo({top:0,behavior:"smooth"}); }
         else if(a==="del"){ pm.del=r.id; pmSaved(); }
         else if(a==="keep"){ pm.del=null; pmSaved(); }
         else if(a==="del2"){ ROUTES=ROUTES.filter(x=>x!==r); pm.del=null; saveRoutes(); pmSaved(); pmLayers(true); } }; }); });
+}
+// pick which saved routes are on the map (any number)
+function pmPickList(){ const l=$("pmPickList"); if(!l) return;
+  l.innerHTML=ROUTES.length?`<div class="pmpt"><button class="mmbtn" data-all="1">Show all</button><button class="mmbtn" data-all="0">Show none</button></div>`+ROUTES.map((r,i)=>`<label class="pmpi"><input type="checkbox" data-id="${r.id}" ${r.show?"checked":""}><i style="background:${r.col||ROUTE_COLS[i%ROUTE_COLS.length]}"></i><span>${hdEsc(r.name)}<small>${r.kind==="plan"?"🧭 Planned":"🎮 From a match"}</small></span></label>`).join("")
+    :`<div class="note" style="margin:4px">No saved routes yet.</div>`;
+  l.querySelectorAll("input[data-id]").forEach(cb=>cb.onchange=()=>{ const r=ROUTES.find(x=>x.id===cb.dataset.id); if(r){ r.show=cb.checked; saveRoutes(); pmSaved(); pmLayers(true); } });
+  l.querySelectorAll("[data-all]").forEach(b=>b.onclick=()=>{ ROUTES.forEach(r=>r.show=b.dataset.all==="1"); saveRoutes(); pmSaved(); pmPickList(); pmLayers(true); });
 }
 // your heatmaps (same as Chests → Your maps), drawn on the big map
 function pmHeat(){ const g=$("pmHeat"), side=$("pmSide"); if(!g) return;
@@ -2900,8 +2937,8 @@ function renderPm(){
         <button class="mmbtn pmfsx" id="pmFsX">✕ Exit full screen</button></div>
       <div class="pmbar">
         <div class="mmgrp"><span class="mmgl">Map icons</span><div class="mmgb"><button class="mmbtn" id="pmChests">📦 Chests</button><button class="mmbtn" id="pmAmmo">🟩 Ammo boxes</button><button class="mmbtn" id="pmNames">🏷️ Names</button></div></div>
-        <div class="mmgrp"><span class="mmgl">Your maps</span><div class="mmgb">${[["","Off"],["land","🔥 Landings"],["chests","📦 Chests opened"],["elim","💀 Eliminated"]].map(([k,t])=>`<button class="mmbtn" data-pmv="${k}">${t}</button>`).join("")}</div></div>
-        <div class="mmgrp"><span class="mmgl">Routes</span><div class="mmgb"><button class="mmbtn" id="pmPlan">🧭 Plan a route</button><button class="mmbtn" id="pmHideAll" title="Hide all saved routes">Hide saved</button></div></div>
+        <div class="mmgrp"><span class="mmgl">Heat maps</span><div class="mmgb">${[["","Off"],["land","🔥 Landings"],["chests","📦 Chests opened"],["elim","💀 Eliminated"]].map(([k,t])=>`<button class="mmbtn" data-pmv="${k}">${t}</button>`).join("")}</div></div>
+        <div class="mmgrp"><span class="mmgl">Routes</span><div class="mmgb"><button class="mmbtn" id="pmPlan">🧭 Plan a route</button><span class="pmpickw"><button class="mmbtn" id="pmPick">📚 Saved routes <b id="pmPickN"></b> ▾</button><div class="pmpick" id="pmPickList" hidden></div></span></div></div>
         <div class="mmgrp"><span class="mmgl">View</span><div class="mmgb"><button class="mmbtn" id="pmFit">🔍 Fit</button><button class="mmbtn" id="pmFs">⛶ Full screen</button></div></div>
       </div>
       <div class="pmlow"><div class="pmsec"><div class="lbl">💾 Saved routes</div><div id="pmSavedOut"></div></div><div class="pmsec" id="pmSide"></div></div>
@@ -2925,7 +2962,8 @@ function renderPm(){
     tog("pmChests",()=>mapShowChests,v=>mapShowChests=v,"fnMapChests"); tog("pmAmmo",()=>mmAmmo,v=>mmAmmo=v,"fnMapAmmo"); tog("pmNames",()=>mmPlaces,v=>mmPlaces=v,"fnMapPlaces");
     out.querySelectorAll("[data-pmv]").forEach(b=>b.onclick=()=>{ pm.view=b.dataset.pmv; pmStore(); out.querySelectorAll("[data-pmv]").forEach(x=>x.classList.toggle("on",x.dataset.pmv===pm.view)); pmHeat(); });
     $("pmPlan").onclick=()=>pmSetPlan(!pm.plan);
-    $("pmHideAll").onclick=()=>{ ROUTES.forEach(r=>r.show=false); saveRoutes(); pmSaved(); pmLayers(true); };
+    $("pmPick").onclick=e=>{ e.stopPropagation(); const l=$("pmPickList"); l.hidden=!l.hidden; if(!l.hidden) pmPickList(); };
+    document.addEventListener("pointerdown",e=>{ const l=$("pmPickList"); if(l&&!l.hidden&&!e.target.closest(".pmpickw")) l.hidden=true; });
     $("pmFit").onclick=pmFit;
     const fs=v=>{ document.body.classList.toggle("pmfs",v); requestAnimationFrame(()=>{ pmClamp(); pmApply(); pmLayers(true); }); };
     $("pmFs").onclick=()=>fs(!document.body.classList.contains("pmfs")); $("pmFsX").onclick=()=>fs(false);
