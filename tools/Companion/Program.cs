@@ -662,7 +662,7 @@ static class PathRead
     public static string HealLabel(string raw)
     {
         var n = raw.ToLowerInvariant();
-        if (n.Contains("teacake")) return "Tea Cake";
+        if (n.Contains("teacake")) return "Slapperoni Pizza";
         if (n.Contains("bandage")) return "Bandages";
         if (n.Contains("medmist") || n.Contains("med_mist")) return "Med Mist";
         if (n.Contains("medkit")) return "Med Kit";

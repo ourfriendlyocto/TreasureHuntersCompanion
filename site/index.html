@@ -1582,10 +1582,10 @@ function rebootsSvg(list, tc, t0, size, marks){
 }
 // damage taken: [t, x, y, health lost, shield lost]; heals: [t, x, y, health, shield, item]
 const dmgText=v=>`Took ${Math.round(v[3]+v[4])} damage${v[4]&&v[3]?` (${Math.round(v[4])} shield, ${Math.round(v[3])} health)`:v[4]?" (shield)":""}`;
-// tidy item names saved by older versions (e.g. "CID Athena Tea Cake Team Healing" -> "Tea Cake")
+// tidy item names saved by older versions (e.g. "CID Athena Tea Cake Team Healing" -> "Slapperoni Pizza")
 // times from the app are UTC but older versions saved them without the "Z", so browsers read them as local time
 function utcStr(s){ return typeof s==="string"&&/T\d/.test(s)&&!/(Z|[+-]\d\d:?\d\d)$/i.test(s)?s+"Z":s; }
-const healName=n=>!n?n:/tea\s*cake/i.test(n)?"Tea Cake":n.replace(/^(CID|WID|B)\s+/i,"").replace(/\bAthena\s+/i,"").replace(/\s*(Team\s*)?Healing$/i,"").trim()||n;
+const healName=n=>!n?n:/tea\s*cake/i.test(n)?"Slapperoni Pizza":n.replace(/^(CID|WID|B)\s+/i,"").replace(/\bAthena\s+/i,"").replace(/\s*(Team\s*)?Healing$/i,"").trim()||n;
 const healText=v=>`${v[5]?healName(v[5])+": ":"Healed "}${[v[3]?`+${Math.round(v[3])} health`:"",v[4]?`+${Math.round(v[4])} shield`:""].filter(Boolean).join(", ")}`;
 // llamas / supply drops: [t, x, y, "llama"|"drop", who (null = you), by you]; reboot cards: [t, x, y, whose card, picked up by, by you]
 const lootText=v=>`${v[5]?"You":v[4]||"Your squad"} opened a ${v[3]==="llama"?"loot llama":"supply drop"}`;
