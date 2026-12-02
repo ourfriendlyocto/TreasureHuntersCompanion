@@ -540,6 +540,7 @@ body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6p
 .mmsecb{white-space:nowrap;flex:none;background:none;border:none;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;font-weight:inherit;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
 .mmsecb .chev{display:inline-block;width:12px;font-size:12px}.mmsecb:hover{color:#fff}
 .mmsec.off .mmsecbody,.mmsec.off .mmsecx{display:none}
+.trgz{display:grid!important;grid-template-columns:repeat(3,1fr);place-items:center;gap:2px;padding:6px;box-sizing:border-box}.trgz img{width:100%;height:auto;max-height:100%;object-fit:contain}.trgz img:nth-child(4){grid-column:1/span 1;transform:translateX(50%)}.trgz img:nth-child(5){transform:translateX(50%)}
 .sqc .n{display:inline-block;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:8px;background:var(--pc);color:#000;font-weight:900;margin-right:5px;font-size:10px}
 
 
@@ -2437,16 +2438,16 @@ function renderTracker(){
   const hits=(v,id,k)=>{ const a=norm(v.name), b=norm(v.short||""), al=alias[id+":"+k]||[]; return finds.filter(f=>{ const ok=f.nn&&(al.includes(f.nn)||f.nn===a||f.nn.includes(a)||(a.includes(f.nn)&&f.nn.length>6)||(b&&b.length>5&&f.nn.includes(b))); if(ok) f.used=true; return ok; }); };
   let own=0, found=0, total=0;
   const cats=Object.keys(CAT).map(id=>{ const tiles=VARS[id].map((v,k)=>{ total++; const h=hits(v,id,k), o=ownedV(id,k); if(o) own++; if(h.length) found++;
-      const first=h.map(f=>f.t).filter(Boolean).sort()[0];
+      const first=h.map(f=>f.t).filter(t=>t&&new Date(t).getFullYear()>2020).sort()[0];
       return `<div class="trt ${o?"own":""}"><div class="trp">${vpic(v)}</div><div class="trn">${esc(v.name)}</div>
-        <div class="trs">${h.length?`🎉 Found ×${h.length}${first?` · first ${new Date(first).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:""}`:`<span style="opacity:.6">Not found in your games yet</span>`}</div>
+        <div class="trs">${h.length?`🎉 Found${first?` · first ${new Date(first).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:""}`:`<span style="opacity:.6">Not found in your games yet</span>`}</div>
         <button class="mmbtn ${o?"on":""}" data-tro="${id}:${k}">${o?"✓ Owned":"Mark owned"}</button></div>`; }).join("");
     const co=VARS[id].filter((_,k)=>ownedV(id,k)).length;
     return `<div class="lbl" style="margin-top:14px">${CAT[id]} <span style="text-transform:none;letter-spacing:0;font-weight:500">· ${co}/${VARS[id].length} owned</span></div><div class="trg">${tiles}</div>`; }).join("");
-  const pirM=(cc?cc.matches:[]).filter(m=>m.pirate), pir=pirM.length, pirFirst=pirM.map(m=>m.t).filter(Boolean).sort()[0], PI=ITEMS.find(i=>i.id==="pirate");
+  const pirM=(cc?cc.matches:[]).filter(m=>m.pirate), pir=pirM.length, pirFirst=pirM.map(m=>m.t).filter(t=>t&&new Date(t).getFullYear()>2020).sort()[0], PI=ITEMS.find(i=>i.id==="pirate");
   const totalFinds=finds.length;
   const isGizmo=n=>/firework|extractor|locator|accelerat|gizmo|flameceleb|relicfinder|relicextractor/i.test(n);
-  const gzF=finds.filter(f=>!f.used&&isGizmo(f.n)), gzFirst=gzF.map(f=>f.t).filter(Boolean).sort()[0];
+  const gzF=finds.filter(f=>!f.used&&isGizmo(f.n)), gzFirst=gzF.map(f=>f.t).filter(t=>t&&new Date(t).getFullYear()>2020).sort()[0];
   const other={}; finds.filter(f=>!f.used&&!isGizmo(f.n)&&!/pirate|pirata/i.test(f.n)).forEach(f=>other[f.n]=(other[f.n]||0)+1);
   out.innerHTML=`<div class="trtop"><div><div class="k">Owned</div><div class="v">${own}<small>/${total}</small></div></div><div><div class="k">Found in your games</div><div class="v">${found}<small>/${total}</small></div></div><div><div class="k">Treasures found</div><div class="v">${totalFinds}</div></div></div>
     <div class="trbar"><i style="width:${(own/total*100).toFixed(1)}%"></i></div>
@@ -2454,8 +2455,8 @@ function renderTracker(){
     <div class="trshare"><button class="mmbtn" id="trShare">📱 Share card</button><span class="note" style="margin:0">A tall picture of your collection for Discord or a phone story.</span></div>
     ${cats}
     <div class="lbl" style="margin-top:14px">Item Shop Token</div><div class="trg"><div class="trt ${pir?"own":""}"><div class="trp">${pic(PI)}</div><div class="trn">${esc(PI.name)}</div>
-      <div class="trs">${pir?`🏴‍☠️ Found ×${pir}${pirFirst?` · first ${new Date(pirFirst).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:""}`:`<span style="opacity:.6">Not found in your games yet</span>`}</div></div></div>
-    <div class="lbl" style="margin-top:14px">Gizmos</div><div class="trg"><div class="trt ${gzF.length?"own":""}"><div class="trp"><img class="pic contain" src="${GIZMOS[1].img}" alt=""></div><div class="trn">Treasure gizmos</div>
+      <div class="trs">${pir?`🏴‍☠️ Found${pirFirst?` · first ${new Date(pirFirst).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:""}`:`<span style="opacity:.6">Not found in your games yet</span>`}</div></div></div>
+    <div class="lbl" style="margin-top:14px">Gizmos</div><div class="trg"><div class="trt ${gzF.length?"own":""}"><div class="trp trgz">${GIZMOS.map(g=>`<img src="${g.img}" alt="" title="${esc(g.name)}">`).join("")}</div><div class="trn">Treasure gizmos</div>
       <div class="trs">${gzF.length?`⚙️ Found ×${gzF.length}${gzFirst?` · first ${new Date(gzFirst).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:""}`:`<span style="opacity:.6">Not found in your games yet</span>`}</div></div></div>
     ${Object.keys(other).length?`<div class="lbl" style="margin-top:14px">Other treasures you found</div><div class="cctre">${Object.entries(other).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<span class="pz" style="--c:#ffd84a">${esc(n)} ×${c}</span>`).join("")}</div>`:""}`;
   $("trShare").onclick=()=>saveTrackerCard({own,found,total,pir,finds});
@@ -2493,14 +2494,14 @@ async function saveTrackerCard(T){
         g.filter="none"; g.restore();
         g.lineWidth=own?5:2; g.strokeStyle=own?"#2fd3a0":"rgba(255,255,255,.18)"; g.beginPath(); g.roundRect(x,y,ts,ts,18); g.stroke();
         if(own){ g.fillStyle="#2fd3a0"; g.beginPath(); g.arc(x+ts-24,y+24,18,0,Math.PI*2); g.fill(); g.fillStyle="#032a1e"; g.textAlign="center"; g.font=`800 24px Inter, Arial, sans-serif`; g.fillText("✓",x+ts-24,y+33); }
-        if(hit){ g.fillStyle="rgba(0,0,0,.7)"; g.beginPath(); g.roundRect(x+8,y+ts-40,74,32,10); g.fill(); g.fillStyle="#ffd84a"; g.textAlign="center"; g.font=`800 22px Inter, Arial, sans-serif`; g.fillText(`×${hit}`,x+45,y+ts-16); } }
+        if(hit){ g.fillStyle="rgba(0,0,0,.7)"; g.beginPath(); g.roundRect(x+8,y+ts-40,74,32,10); g.fill(); g.fillStyle="#ffd84a"; g.textAlign="center"; g.font=`800 22px Inter, Arial, sans-serif`; g.fillText("Found",x+45,y+ts-16); } }
       y+=ts+26; }
     // pirate token
     const PI=ITEMS.find(i=>i.id==="pirate"); y+=6;
     g.fillStyle="rgba(8,14,48,.75)"; g.beginPath(); g.roundRect(gx,y,W-2*gx,150,22); g.fill();
     try{ const im=await load(PI.img); const r=Math.min(120/im.width,120/im.height), w=im.width*r, h=im.height*r; if(!T.pir) g.filter="grayscale(1) brightness(.5)"; g.drawImage(im,gx+20+(120-w)/2,y+15+(120-h)/2,w,h); g.filter="none"; }catch(e){}
     g.textAlign="left"; g.fillStyle="#fff"; g.font=`48px ${font}`; g.fillText("PIRATE SHOP ACCESS",gx+165,y+70);
-    g.fillStyle=T.pir?"#ffd84a":"#9fb0ff"; g.font=`600 30px Inter, Arial, sans-serif`; g.fillText(T.pir?`🏴‍☠️ Found ×${T.pir}`:"Not found yet",gx+165,y+115);
+    g.fillStyle=T.pir?"#ffd84a":"#9fb0ff"; g.font=`600 30px Inter, Arial, sans-serif`; g.fillText(T.pir?`🏴‍☠️ Found`:"Not found yet",gx+165,y+115);
     g.textAlign="center"; g.fillStyle="rgba(207,216,255,.55)"; g.font=`500 26px Inter, Arial, sans-serif`; g.fillText(`Treasure Hunters Companion · ${new Date().toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})}`,W/2,H-40);
     const blob=await new Promise(res=>c.toBlob(res,"image/png"));
     await deliverImage(blob,`treasure-collection-${new Date().toISOString().slice(0,10)}.png`,btn,label);
