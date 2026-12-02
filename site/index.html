@@ -639,6 +639,16 @@ body.pmfs .pmstage{position:fixed;inset:0;z-index:9999;height:auto;border-radius
 .pmr{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.15)}.pmr.on{border-color:#3d5bb0}
 .pmrt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pmrt .pmname{flex:none;background:transparent;border-color:transparent;padding:2px 4px;font-weight:700}.pmrt .pmname:focus{border-color:var(--line);background:#0b1640}
 .pmrt small{color:var(--muted);padding:0 4px}
+.icw{position:relative;display:inline-block}
+.icm{position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:min(340px,92vw);max-height:70vh;overflow:auto;background:#1d2027;border:1px solid #2c3039;border-radius:16px;padding:12px;box-shadow:0 14px 34px rgba(0,0,0,.55);color:#e8eaf0}
+.icm.up{top:auto;bottom:calc(100% + 6px)}
+.icq{width:100%;box-sizing:border-box;background:#2a2d35;border:none;border-radius:12px;color:#fff;font:inherit;font-size:15px;padding:10px 12px;outline:none}
+.icall{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px}.icall .mmbtn{display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;border:1px solid #353944;color:#e8eaf0}
+.icc{border-radius:10px}.ich{display:flex;align-items:center;gap:10px;padding:9px 6px;cursor:pointer;border-radius:10px}.ich:hover{background:rgba(255,255,255,.04)}
+.icar{width:14px;color:#9aa0ad;font-weight:700;text-align:center}.ich b{font-size:16px;color:#9aa0ad}.icc.on .ich b{color:#fff}.icct{color:#8b919e;font-size:13px}
+.iceye{margin-left:auto;background:none;border:none;color:#8b919e;cursor:pointer;padding:2px;display:flex}.icc.on>.ich .iceye,.ici.on .iceye{color:#fff}.iceye:disabled{opacity:.35;cursor:default}
+.icl{padding:0 0 6px 24px}.ici{display:flex;align-items:center;gap:10px;padding:6px 6px;border-radius:8px;cursor:pointer;color:#9aa0ad;font-size:14px}.ici:hover{background:rgba(255,255,255,.04)}.ici.on{color:#fff}
+.ice{width:20px;text-align:center}.icsoon{color:#6f7582;font-size:13px;padding:4px 6px 6px}
 .pmpickw{position:relative}.pmpick{position:absolute;bottom:calc(100% + 6px);left:0;z-index:50;min-width:260px;max-width:min(380px,90vw);max-height:50vh;overflow:auto;background:#0f1a44;border:1px solid #2f4a8a;border-radius:12px;padding:8px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
 .pmpt{display:flex;gap:6px;margin-bottom:6px}.pmpi{display:flex;align-items:center;gap:8px;padding:6px;border-radius:8px;cursor:pointer}.pmpi:hover{background:rgba(255,255,255,.06)}
 .pmpi i{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid #000}.pmpi span{display:flex;flex-direction:column;font-size:14px;min-width:0}.pmpi small{color:var(--muted);font-size:12px}
@@ -1682,6 +1692,44 @@ let cal=DEFCAL(); let mapShowChests=false;
 try{ mapShowChests=localStorage.getItem("fnMapChests")==="1"; }catch(e){}
 let mmAmmo=false; try{ mmAmmo=localStorage.getItem("fnMapAmmo")==="1"; }catch(e){}
 let mmPlaces=true; try{ mmPlaces=localStorage.getItem("fnMapPlaces")!=="0"; }catch(e){}
+// ---- 🗺️ Map icons menu (Match Map and Map tab): categories you can open, each icon type with its own eye ----
+const ICON_CATS=[
+  ["loot","Loot",[["c","Chests","📦"],["r","Rare chests","🟪"],["b","Buried chests","🪏"],["s","Sprite chests","✨"],["v","Vaults","🚪"],["a","Ammo boxes","🟩"]]],
+  ["sprites","Sprites",[]],["move","Movement",[]],["veh","Vehicles",[]],["heal","Healing",[]],["fish","Fishing",[]],["other","Other",[]],
+  ["loc","Locations",[["poi","Named locations","🏷️"],["lm","Landmarks","📍"]]],["npc","NPCs",[]]];
+let ICON_ON=null, ICON_OPEN=new Set(["loot","loc"]);
+try{ const v=JSON.parse(localStorage.getItem("fnIcons")||"null"); if(Array.isArray(v)) ICON_ON=new Set(v); const o=JSON.parse(localStorage.getItem("fnIconsOpen")||"null"); if(Array.isArray(o)) ICON_OPEN=new Set(o); }catch(e){}
+if(!ICON_ON){ ICON_ON=new Set(); if(mapShowChests) ["c","r","b","s","v"].forEach(k=>ICON_ON.add(k)); if(mmAmmo) ICON_ON.add("a"); if(mmPlaces){ ICON_ON.add("poi"); ICON_ON.add("lm"); } }
+function iconsSync(){ mapShowChests=["c","r","b","s","v"].some(k=>ICON_ON.has(k)); mmAmmo=ICON_ON.has("a"); mmPlaces=ICON_ON.has("poi")||ICON_ON.has("lm");
+  try{ localStorage.setItem("fnIcons",JSON.stringify([...ICON_ON])); localStorage.setItem("fnIconsOpen",JSON.stringify([...ICON_OPEN])); }catch(e){} }
+iconsSync();
+const EYE_ON=`<svg viewBox="0 0 24 24" width="20" height="20"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>`;
+const EYE_OFF=`<svg viewBox="0 0 24 24" width="20" height="20"><path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6M9.5 9.5a3.2 3.2 0 0 0 4.9 4.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const iconCount=()=>ICON_CATS.reduce((a,c)=>a+c[2].filter(([k])=>ICON_ON.has(k)).length,0);
+function iconMenuHTML(id,up){ return `<span class="icw" id="${id}"><button class="mmbtn ${iconCount()?"on":""}" data-icbtn>🗺️ Map icons <b class="icn">${iconCount()||""}</b> ▾</button><div class="icm ${up?"up":""}" hidden></div></span>`; }
+let ICON_Q="";
+function iconMenuRender(root,onChange){
+  const box=root.querySelector(".icm"); if(!box) return; const q=ICON_Q.trim().toLowerCase();
+  box.innerHTML=`<input class="icq" placeholder="🔍 Search markers…" value="${hdEsc(ICON_Q)}">
+    <div class="icall"><button class="mmbtn" data-all="1">${EYE_ON} Show all</button><button class="mmbtn" data-all="0">${EYE_OFF} Hide all</button></div>
+    ${ICON_CATS.map(([ck,cn,items])=>{ const its=q?items.filter(i=>i[1].toLowerCase().includes(q)||cn.toLowerCase().includes(q)):items; if(q&&!its.length&&!cn.toLowerCase().includes(q)) return "";
+      const on=items.filter(([k])=>ICON_ON.has(k)).length, open=q?true:ICON_OPEN.has(ck);
+      return `<div class="icc ${on?"on":""} ${items.length?"":"empty"}"><div class="ich" data-cat="${ck}"><span class="icar">${open?"⌄":"›"}</span><b>${cn}</b><span class="icct">${on} / ${items.length}</span>
+        <button class="iceye" data-ceye="${ck}" ${items.length?"":"disabled"} title="${on?"Hide":"Show"} ${cn.toLowerCase()}">${on?EYE_ON:EYE_OFF}</button></div>
+        ${open?`<div class="icl">${its.length?its.map(([k,n,e])=>`<div class="ici ${ICON_ON.has(k)?"on":""}" data-k="${k}"><span class="ice">${e}</span><span>${n}</span><button class="iceye">${ICON_ON.has(k)?EYE_ON:EYE_OFF}</button></div>`).join(""):`<div class="icsoon">Coming soon</div>`}</div>`:""}</div>`; }).join("")}`;
+  const changed=()=>{ iconsSync(); iconMenuRender(root,onChange); const b=root.querySelector("[data-icbtn]"); b.classList.toggle("on",!!iconCount()); b.querySelector(".icn").textContent=iconCount()||""; onChange(); };
+  const qi=box.querySelector(".icq"); qi.oninput=()=>{ ICON_Q=qi.value; const pos=qi.selectionStart; iconMenuRender(root,onChange); const n=root.querySelector(".icq"); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} };
+  box.querySelectorAll("[data-all]").forEach(b=>b.onclick=()=>{ ICON_CATS.forEach(c=>c[2].forEach(([k])=>b.dataset.all==="1"?ICON_ON.add(k):ICON_ON.delete(k))); changed(); });
+  box.querySelectorAll(".ich").forEach(h=>h.onclick=e=>{ const ck=h.dataset.cat;
+    if(e.target.closest("[data-ceye]")){ const items=ICON_CATS.find(c=>c[0]===ck)[2], any=items.some(([k])=>ICON_ON.has(k)); items.forEach(([k])=>any?ICON_ON.delete(k):ICON_ON.add(k)); changed(); return; }
+    ICON_OPEN.has(ck)?ICON_OPEN.delete(ck):ICON_OPEN.add(ck); iconsSync(); iconMenuRender(root,onChange); });
+  box.querySelectorAll(".ici").forEach(r=>r.onclick=()=>{ const k=r.dataset.k; ICON_ON.has(k)?ICON_ON.delete(k):ICON_ON.add(k); changed(); });
+}
+function iconMenuWire(id,onChange){ const root=$(id); if(!root) return; const btn=root.querySelector("[data-icbtn]"), box=root.querySelector(".icm");
+  btn.onclick=e=>{ e.stopPropagation(); box.hidden=!box.hidden; if(!box.hidden) iconMenuRender(root,onChange); };
+  if(!root._out){ root._out=true; document.addEventListener("pointerdown",e=>{ const r=$(id); if(r&&!e.target.closest("#"+id)){ const b=r.querySelector(".icm"); if(b) b.hidden=true; } }); }
+}
+
 try{ const c=JSON.parse(localStorage.getItem("fnMapCal")); const v=localStorage.getItem("fnMapVer");
   if(c){ if(v!=="2"&&v!=="3"){ c.x=c.x*OLD2NEW.s+OLD2NEW.tx; c.y=c.y*OLD2NEW.s+OLD2NEW.ty; c.size*=OLD2NEW.s; localStorage.setItem("fnMapCal",JSON.stringify(c)); } cal=Object.assign(cal,c); } mm=JSON.parse(localStorage.getItem("fnPaths")); }catch(e){}
 try{ cleanAll(); }catch(e){}
@@ -1857,7 +1905,7 @@ function renderMap(exp){
     <div class="mmctl"><button class="mmbtn" id="mmPlay">▶</button><input type="range" id="mmRange" min="${t0}" max="${tEnd}" step="0.5" value="${tc}"><span class="tm" id="mmTime">${mmClock(tc-t0)} / ${mmClock(tEnd-t0)}</span>
       <select id="mmSpeed" class="mmspd" title="Playback speed">${[1,2,5,10,20,30,60,120].map(v=>`<option value="${v}" ${v===mmSpeed?"selected":""}>${v}×</option>`).join("")}</select>
       <button class="mmbtn ${mmFollow?"on":""}" id="mmFollow" title="Keep the map centered on you while it plays (when zoomed in)">🎯 Follow</button></div>
-    <div class="mmctl mmtog"><div class="mmgrp"><span class="mmgl">Map icons</span><div class="mmgb"><button class="mmbtn ${mapShowChests?"on":""}" id="mmChests">📦 Chests</button><button class="mmbtn ${mmAmmo?"on":""}" id="mmAmmo">🟩 Ammo boxes</button><button class="mmbtn ${mmPlaces?"on":""}" id="mmPlaces">🏷️ Names</button></div></div><div class="mmgrp"><span class="mmgl">Along your path</span><div class="mmgb"><button class="mmbtn ${mmStorm?"on":""}" id="mmStorm">🌀 Storm</button><button class="mmbtn ${mmOpened?"on":""}" id="mmOpened" title="The chests and ammo boxes you opened">🧰 Opened chests</button><button class="mmbtn ${mmLoot?"on":""}" id="mmLoot" title="Loot llamas and supply drops your squad opened">🦙 Llamas &amp; drops</button><button class="mmbtn ${mmTre?"on":""}" id="mmTre" title="Treasures and pirate tokens you picked up">💰 Treasures</button>${(m.keys||[]).length?`<button class="mmbtn ${mmKeys?"on":""}" id="mmKeys" title="Where you picked up keys">🔑 Keys</button>`:""}<button class="mmbtn ${mmElims?"on":""}" id="mmElims">✕ Elims</button><button class="mmbtn ${mmDowns?"on":""}" id="mmDowns">▾ Downs</button><button class="mmbtn ${mmDmg?"on":""}" id="mmDmg" title="Where you took damage (not the storm)">💔 Damage taken</button><button class="mmbtn ${mmHeal?"on":""}" id="mmHeal" title="Where you healed, and with what">➕ Healing</button><button class="mmbtn ${mmFights?"on":""}" id="mmFights" title="The enemies near you in each fight">⚔️ Fights</button><button class="mmbtn ${mmReboots?"on":""}" id="mmReboots" title="Where someone in your squad got rebooted">♻️ Reboots</button><button class="mmbtn ${mmCards?"on":""}" id="mmCards" title="Reboot cards your squad picked up">🪪 Reboot cards</button><button class="mmbtn ${mmEmotes?"on":""}" id="mmEmotes" title="Where you (and your squad) emoted">💃 Emotes</button><button class="mmbtn ${mmRifts?"on":""}" id="mmRifts" title="Where you took a rift into the sky">🌌 Rifts</button><button class="mmbtn ${mmMoves?"on":""}" id="mmMoves" title="Zipline and launch pad icons">🪂 Ziplines &amp; pads</button><button class="mmbtn ${mmCars?"on":""}" id="mmCars" title="Where you got in and out of vehicles">🚗 Vehicles</button><button class="mmbtn ${mmLand?"on":""}" id="mmLand" title="Where you jumped from the bus and where you landed">🛬 Jump &amp; landing</button><button class="mmbtn ${mmBus?"on":""}" id="mmBus" title="The battle bus route">🚌 Bus route</button>${(m.squad||[]).some(p=>p.chests&&p.chests.length)||mmCcMatch(m)?.mateChests?`<button class="mmbtn ${inclSquad?"on":""}" id="mmSqCh">👥 Squad Chests</button>`:""}${inclSquad&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<button class="mmbtn ${inclEst?"on":""}" id="mmSqEst" title="Add a guess from the chest spots your teammates stood next to">◌ Squad estimates</button>`:""}</div></div><div class="mmgrp"><span class="mmgl">View</span><div class="mmgb"><button class="mmbtn ${mmSimple?"on":""}" id="mmSimple">🟥 Simple</button><button class="mmbtn" id="mmZoomReset">⤢ Fit</button><button class="mmbtn ${mmFs?"on":""}" id="mmFs" title="Full screen (Esc to leave)">⛶ ${mmFs?"Exit full screen":"Full screen"}</button></div></div><div class="mmgrp"><span class="mmgl">Save &amp; share</span><div class="mmgb"><button class="mmbtn" id="mmSave">💾 Save Image</button><button class="mmbtn" id="mmGif">🎞️ Save GIF</button><button class="mmbtn" id="mmShare" title="A tall picture for Discord or a phone story">📱 Share card</button><button class="mmbtn" id="mmKeep" title="Keep this match's route on the 🧭 Map tab">💾 Save route</button></div></div><span class="note" style="margin:0">Scroll or pinch to zoom, drag to move</span></div></div>
+    <div class="mmctl mmtog"><div class="mmgrp"><span class="mmgl">Map icons</span><div class="mmgb">${iconMenuHTML("mmIcons")}</div></div><div class="mmgrp"><span class="mmgl">Along your path</span><div class="mmgb"><button class="mmbtn ${mmStorm?"on":""}" id="mmStorm">🌀 Storm</button><button class="mmbtn ${mmOpened?"on":""}" id="mmOpened" title="The chests and ammo boxes you opened">🧰 Opened chests</button><button class="mmbtn ${mmLoot?"on":""}" id="mmLoot" title="Loot llamas and supply drops your squad opened">🦙 Llamas &amp; drops</button><button class="mmbtn ${mmTre?"on":""}" id="mmTre" title="Treasures and pirate tokens you picked up">💰 Treasures</button>${(m.keys||[]).length?`<button class="mmbtn ${mmKeys?"on":""}" id="mmKeys" title="Where you picked up keys">🔑 Keys</button>`:""}<button class="mmbtn ${mmElims?"on":""}" id="mmElims">✕ Elims</button><button class="mmbtn ${mmDowns?"on":""}" id="mmDowns">▾ Downs</button><button class="mmbtn ${mmDmg?"on":""}" id="mmDmg" title="Where you took damage (not the storm)">💔 Damage taken</button><button class="mmbtn ${mmHeal?"on":""}" id="mmHeal" title="Where you healed, and with what">➕ Healing</button><button class="mmbtn ${mmFights?"on":""}" id="mmFights" title="The enemies near you in each fight">⚔️ Fights</button><button class="mmbtn ${mmReboots?"on":""}" id="mmReboots" title="Where someone in your squad got rebooted">♻️ Reboots</button><button class="mmbtn ${mmCards?"on":""}" id="mmCards" title="Reboot cards your squad picked up">🪪 Reboot cards</button><button class="mmbtn ${mmEmotes?"on":""}" id="mmEmotes" title="Where you (and your squad) emoted">💃 Emotes</button><button class="mmbtn ${mmRifts?"on":""}" id="mmRifts" title="Where you took a rift into the sky">🌌 Rifts</button><button class="mmbtn ${mmMoves?"on":""}" id="mmMoves" title="Zipline and launch pad icons">🪂 Ziplines &amp; pads</button><button class="mmbtn ${mmCars?"on":""}" id="mmCars" title="Where you got in and out of vehicles">🚗 Vehicles</button><button class="mmbtn ${mmLand?"on":""}" id="mmLand" title="Where you jumped from the bus and where you landed">🛬 Jump &amp; landing</button><button class="mmbtn ${mmBus?"on":""}" id="mmBus" title="The battle bus route">🚌 Bus route</button>${(m.squad||[]).some(p=>p.chests&&p.chests.length)||mmCcMatch(m)?.mateChests?`<button class="mmbtn ${inclSquad?"on":""}" id="mmSqCh">👥 Squad Chests</button>`:""}${inclSquad&&(m.squad||[]).some(p=>p.path&&p.path.length>1)?`<button class="mmbtn ${inclEst?"on":""}" id="mmSqEst" title="Add a guess from the chest spots your teammates stood next to">◌ Squad estimates</button>`:""}</div></div><div class="mmgrp"><span class="mmgl">View</span><div class="mmgb"><button class="mmbtn ${mmSimple?"on":""}" id="mmSimple">🟥 Simple</button><button class="mmbtn" id="mmZoomReset">⤢ Fit</button><button class="mmbtn ${mmFs?"on":""}" id="mmFs" title="Full screen (Esc to leave)">⛶ ${mmFs?"Exit full screen":"Full screen"}</button></div></div><div class="mmgrp"><span class="mmgl">Save &amp; share</span><div class="mmgb"><button class="mmbtn" id="mmSave">💾 Save Image</button><button class="mmbtn" id="mmGif">🎞️ Save GIF</button><button class="mmbtn" id="mmShare" title="A tall picture for Discord or a phone story">📱 Share card</button><button class="mmbtn" id="mmKeep" title="Keep this match's route on the 🧭 Map tab">💾 Save route</button></div></div><span class="note" style="margin:0">Scroll or pinch to zoom, drag to move</span></div></div>
   ${mmSide?`</div><div class="mmleft mmlb">`:""}
     <div class="mmleg">${PHASES.map(p=>`<span><i style="background:${p.c}"></i>${p.n}</span>`).join("")}<span>⬇ landed</span>${mmMatch()&&mmMatch().bus?`<span style="color:#3ec5ff">››› bus</span>`:""}<span>🟨 chest</span><span style="color:#5fd35a">■ ammo box</span><span style="color:#b9c0d0">■ other</span><span style="color:#ff6b5e">✕ elim</span><span style="color:#ffa04d">▾ down</span><span style="color:#ffd84a">🔑 key</span><span>☠ / 👑 end</span><span style="color:#c58bff">◯ storm</span></div>
     ${timelineHTML(m)}
@@ -1896,10 +1944,7 @@ function renderMap(exp){
       if(mmT>=m.path[m.path.length-1][0]){ mmT=1e9; stopPlay(); } renderMap(); if(mmFollow) followMe(); },33); };
   $("mmSpeed").onchange=e=>{ mmSpeed=+e.target.value; try{localStorage.setItem("fnMapSpeed",mmSpeed)}catch(_){} };
   $("mmFollow").onclick=()=>{ mmFollow=!mmFollow; try{localStorage.setItem("fnMapFollow",mmFollow?"1":"0")}catch(_){} $("mmFollow").classList.toggle("on",mmFollow); if(mmFollow) followMe(); };
-  $("mmChests").onclick=()=>{ mapShowChests=!mapShowChests; try{localStorage.setItem("fnMapChests",mapShowChests?"1":"0")}catch(e){}
-    $("mmChests").classList.toggle("on",mapShowChests); spotsKey=""; renderMap(); };
-  $("mmPlaces").onclick=()=>{ mmPlaces=!mmPlaces; try{localStorage.setItem("fnMapPlaces",mmPlaces?"1":"0")}catch(e){} $("mmPlaces").classList.toggle("on",mmPlaces); spotsKey=""; renderMap(); };
-  $("mmAmmo").onclick=()=>{ mmAmmo=!mmAmmo; try{localStorage.setItem("fnMapAmmo",mmAmmo?"1":"0")}catch(e){} $("mmAmmo").classList.toggle("on",mmAmmo); spotsKey=""; renderMap(); };
+  iconMenuWire("mmIcons",()=>{ spotsKey=""; renderMap(); });
   $("mmZoomReset").onclick=()=>setZoom(1);
 const TL_IDS=new Set(["mmReboots","mmRifts","mmDmg","mmHeal","mmFights","mmLoot","mmCards"]); // these also change the timeline
   [["mmElims","fnMapElims",()=>mmElims=!mmElims],["mmDowns","fnMapDowns",()=>mmDowns=!mmDowns],["mmEmotes","fnMapEmotes",()=>mmEmotes=!mmEmotes],["mmReboots","fnMapReboots",()=>mmReboots=!mmReboots],["mmOpened","fnMapOpened",()=>mmOpened=!mmOpened],["mmTre","fnMapTre",()=>mmTre=!mmTre],["mmKeys","fnMapKeys",()=>mmKeys=!mmKeys],["mmMoves","fnMapMoves",()=>mmMoves=!mmMoves],["mmCars","fnMapCars",()=>mmCars=!mmCars],["mmLand","fnMapLand",()=>mmLand=!mmLand],["mmBus","fnMapBus",()=>mmBus=!mmBus],["mmRifts","fnMapRifts",()=>mmRifts=!mmRifts],["mmDmg","fnMapDmg",()=>mmDmg=!mmDmg],["mmHeal","fnMapHeal",()=>mmHeal=!mmHeal],["mmFights","fnMapFights",()=>mmFights=!mmFights],["mmLoot","fnMapLoot",()=>mmLoot=!mmLoot],["mmCards","fnMapCards",()=>mmCards=!mmCards]].forEach(([id,key,flip])=>{
@@ -1982,7 +2027,7 @@ function spotIcon(kd,x,y,h,f,st){
   return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><rect x="${-h}" y="${-h*.78}" width="${h*2}" height="${h*1.56}" rx="${h*.22}" fill="${f}" stroke="#000" stroke-width="${h*.2}"/><path d="M${-h},${-h*.15}H${h}" stroke="${st}" stroke-width="${h*.16}"/><rect x="${-h*.2}" y="${-h*.38}" width="${h*.4}" height="${h*.45}" fill="${st}"/></g>`;
 }
 function spotsInner(u){
-  const kinds=[...(mmAmmo?["a"]:[]), ...(mapShowChests?["c","r","b","s","v"]:[])], marks=[]; let svg="", badges="";
+  const kinds=["a","c","r","b","s","v"].filter(k=>ICON_ON.has(k)), marks=[]; let svg="", badges="";
   const cell=26*u;
   kinds.forEach(kd=>{ const [label,f,st]=SPOT_KIND[kd], h=(kd==="a"?5.6:kd==="v"?7.4:7)*u, groups=new Map();
     SPOTS[kd].forEach(([x,y])=>{ const key=Math.floor(x/cell)+","+Math.floor(y/cell); let g=groups.get(key); if(!g){ g={x:0,y:0,n:0}; groups.set(key,g); } g.x+=x; g.y+=y; g.n++; });
@@ -1999,7 +2044,7 @@ function spotsInner(u){
 function placesInner(u, zoom){
   const zf=Math.max(.78, Math.pow(Math.max(1,zoom),-.2)), small=typeof window!=="undefined"&&innerWidth<700?.8:1;
   const fam=(getComputedStyle(document.body).getPropertyValue("--fnf")||"Anton, Impact, sans-serif").replace(/"/g,"'");
-  return POIS.map(([n,x,y],i)=>{ const named=i<13, fs=(named?15:11)*u*zf*small, name=n.toUpperCase().replace(/&/g,"&amp;");
+  return POIS.map(([n,x,y],i)=>{ if(!ICON_ON.has(i<13?"poi":"lm")) return ""; const named=i<13, fs=(named?15:11)*u*zf*small, name=n.toUpperCase().replace(/&/g,"&amp;");
     // long names go on two lines
     let lines=[name]; if(name.length>13&&name.includes(" ")){ const w=name.split(" "); let best=1, bd=1e9; for(let j=1;j<w.length;j++){ const d=Math.abs(w.slice(0,j).join(" ").length-w.slice(j).join(" ").length); if(d<bd){ bd=d; best=j; } } lines=[w.slice(0,best).join(" "), w.slice(best).join(" ")]; }
     const y0=y-(lines.length-1)*fs*.55;
@@ -2010,7 +2055,7 @@ function spotsUpdate(ik, m){
   let layer=inner.querySelector(".spotl");
   if(!(mapShowChests||mmAmmo||mmPlaces)){ if(layer) layer.remove(); mmSpotMarks=[]; spotsKey=""; return; }
   const u=MAPW/Math.max(1,inner.clientWidth);
-  const key=`${u.toFixed(4)}|${mapShowChests}|${mmAmmo}|${mmPlaces}`;
+  const key=`${u.toFixed(4)}|${[...ICON_ON].sort().join()}`;
   if(layer&&key===spotsKey) return;
   const r=spotsInner(u); mmSpotMarks=r.marks; spotsKey=key; if(mmPlaces) r.svg+=placesInner(u, mmZoom);
   if(!layer){ layer=document.createElementNS("http://www.w3.org/2000/svg","svg"); layer.setAttribute("class","spotl"); layer.setAttribute("viewBox",`0 0 ${MAPW} ${MAPH}`); inner.insertBefore(layer, inner.querySelector(":scope > svg:not(.spotl)")); }
@@ -2451,7 +2496,8 @@ document.addEventListener("keydown",e=>{
   const step=d=>{ stopPlay(); mmT=Math.max(t0,Math.min(end,mmT)+d); if(mmT>=end) mmT=1e9; renderMap(); if(mmFollow&&mmZoom>1.2) followMe(); };
   ({play:()=>click("mmPlay"), back:()=>step(e.shiftKey?-30:-5), fwd:()=>step(e.shiftKey?30:5), prev:()=>pickMatch(-1), next:()=>pickMatch(1),
     zin:()=>setZoom(mmZoom*1.5), zout:()=>setZoom(mmZoom/1.5), fit:()=>setZoom(1), fs:()=>setFs(!mmFs), simple:()=>click("mmSimple"), storm:()=>click("mmStorm"),
-    names:()=>click("mmPlaces"), chests:()=>click("mmChests"), fav:()=>click("mmFav"), cmp:()=>click("mmCmp"), save:()=>click("mmSave"), share:()=>click("mmShare"), ctl:()=>setCtlHidden(!mmCtlHidden)})[a]();
+    names:()=>{ const on=ICON_ON.has("poi")||ICON_ON.has("lm"); ["poi","lm"].forEach(k=>on?ICON_ON.delete(k):ICON_ON.add(k)); iconsSync(); spotsKey=""; renderMap(); },
+    chests:()=>{ const on=["c","r","b","s","v"].some(k=>ICON_ON.has(k)); ["c","r","b","s","v"].forEach(k=>on?ICON_ON.delete(k):ICON_ON.add(k)); iconsSync(); spotsKey=""; renderMap(); }, fav:()=>click("mmFav"), cmp:()=>click("mmCmp"), save:()=>click("mmSave"), share:()=>click("mmShare"), ctl:()=>setCtlHidden(!mmCtlHidden)})[a]();
 });
 
 // ---- compare two matches ----
@@ -3041,7 +3087,7 @@ function renderPm(){
         <div class="pmzoom"><button class="mmbtn" id="pmZin" title="Zoom in">＋</button><button class="mmbtn" id="pmZout" title="Zoom out">－</button></div>
         <button class="mmbtn pmfsx" id="pmFsX">✕ Exit full screen</button></div>
       <div class="pmbar">
-        <div class="mmgrp"><span class="mmgl">Map icons</span><div class="mmgb"><button class="mmbtn" id="pmChests">📦 Chests</button><button class="mmbtn" id="pmAmmo">🟩 Ammo boxes</button><button class="mmbtn" id="pmNames">🏷️ Names</button></div></div>
+        <div class="mmgrp"><span class="mmgl">Map icons</span><div class="mmgb">${iconMenuHTML("pmIcons",true)}</div></div>
         <div class="mmgrp"><span class="mmgl">Heat maps</span><div class="mmgb">${[["","Off"],["land","🔥 Landings"],["chests","📦 Chests opened"],["elim","💀 Eliminated"]].map(([k,t])=>`<button class="mmbtn" data-pmv="${k}">${t}</button>`).join("")}</div></div>
         <div class="mmgrp"><span class="mmgl">Routes</span><div class="mmgb"><button class="mmbtn" id="pmPlan">🧭 Plan a route</button><span class="pmpickw"><button class="mmbtn" id="pmPick">📚 Saved routes <b id="pmPickN"></b> ▾</button><div class="pmpick" id="pmPickList" hidden></div></span></div></div>
         <div class="mmgrp"><span class="mmgl">View</span><div class="mmgb"><button class="mmbtn" id="pmFit">🔍 Fit</button><button class="mmbtn" id="pmFs">⛶ Full screen</button></div></div>
@@ -3063,8 +3109,9 @@ function renderPm(){
     st.addEventListener("pointerup",up); st.addEventListener("pointercancel",up);
     st.addEventListener("dblclick",e=>{ if(!pm.plan) pmZoomAt(2,e.clientX,e.clientY); });
     $("pmZin").onclick=()=>pmZoomAt(1.6); $("pmZout").onclick=()=>pmZoomAt(1/1.6);
+    iconMenuWire("pmIcons",()=>{ spotsKey=""; pmLayers(true); });
     const tog=(id,get,set,key)=>{ const b=$(id); b.classList.toggle("on",get()); b.onclick=()=>{ set(!get()); try{ localStorage.setItem(key,get()?"1":"0"); }catch(e){} b.classList.toggle("on",get()); spotsKey=""; pmLayers(true); }; };
-    tog("pmChests",()=>mapShowChests,v=>mapShowChests=v,"fnMapChests"); tog("pmAmmo",()=>mmAmmo,v=>mmAmmo=v,"fnMapAmmo"); tog("pmNames",()=>mmPlaces,v=>mmPlaces=v,"fnMapPlaces");
+
     out.querySelectorAll("[data-pmv]").forEach(b=>b.onclick=()=>{ pm.view=b.dataset.pmv; pmStore(); out.querySelectorAll("[data-pmv]").forEach(x=>x.classList.toggle("on",x.dataset.pmv===pm.view)); pmHeat(); });
     $("pmPlan").onclick=()=>pmSetPlan(!pm.plan);
     $("pmPick").onclick=e=>{ e.stopPropagation(); const l=$("pmPickList"); l.hidden=!l.hidden; if(!l.hidden) pmPickList(); };
@@ -3077,7 +3124,7 @@ function renderPm(){
     requestAnimationFrame(pmFit);
   }
   out.querySelectorAll("[data-pmv]").forEach(x=>x.classList.toggle("on",x.dataset.pmv===pm.view));
-  ["pmChests","pmAmmo","pmNames"].forEach((id,i)=>$(id).classList.toggle("on",[mapShowChests,mmAmmo,mmPlaces][i]));
+  { const b=document.querySelector("#pmIcons [data-icbtn]"); if(b){ b.classList.toggle("on",!!iconCount()); b.querySelector(".icn").textContent=iconCount()||""; } }
   if(!pm.s) pmFit(); else { pmClamp(); pmApply(); }
   pmHeat(); pmSaved(); pmPanel(); pmLayers(true);
 }
