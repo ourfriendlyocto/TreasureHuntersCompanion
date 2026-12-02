@@ -2246,12 +2246,17 @@ function mmSndShown(e){ if(mmHidden.has("me")&&!["reboot","card","stormshrink","
   return ({bus:mmLand,chest:mmOpened,treasure:mmTre,elim:mmElims,down:mmDowns,shield:mmHeal,heal:mmHeal,reboot:mmReboots&&rebootShown(e.v||[]),card:mmCards&&cardShown(e.v||[]),
     emote:mmEmotes,rift:mmRifts,zipline:mmMoves,shockwave:mmMoves,launchpad:mmMoves,land:mmLand,car:mmCars,ammo:mmOpened,
     llama:mmLoot&&lootShown(e.v||[]),drop:mmLoot&&lootShown(e.v||[]),damage:mmDmg,stormshrink:mmStorm,stormclosed:mmStorm,key:mmKeys,vault:mmKeys})[e.k]!==false; }
+// storm sounds play on their own channel, on top of everything else (only a newer storm sound cuts them off)
+const STORM_SND=new Set(["stormshrink","stormclosed"]); const mmStormAud=new Audio(); mmStormAud.preload="auto";
 function mmSoundsBetween(m,a,b){
-  if(muted||!mmSnd) return; const ev=mmSoundEvents(m); let pick=null;
-  for(const e of ev){ if(e.t<=a) continue; if(e.t>b) break; if(!mmSndOff.has(e.k)&&mmSndShown(e)) pick=e; }
+  if(muted||!mmSnd) return; const ev=mmSoundEvents(m); let pick=null, storm=null;
+  for(const e of ev){ if(e.t<=a) continue; if(e.t>b) break; if(!mmSndOff.has(e.k)&&mmSndShown(e)){ if(STORM_SND.has(e.k)) storm=e; else pick=e; } }
+  if(storm) mmPlayStorm(storm);
   if(pick) mmPlaySound(pick);
 }
+function mmPlayStorm(e){ try{ mmStormAud.pause(); mmStormAud.src=MSND[e.k][1]; mmStormAud.muted=muted; mmStormAud.currentTime=0; mmStormAud.play().catch(()=>{}); }catch(_){} }
 function mmPlaySound(e){
+  if(STORM_SND.has(e.k)) return mmPlayStorm(e);
   clearTimeout(mmAudStop); mmAud.pause(); const tok=++mmAudTok;
   let src, start=0, dur=0;
   if(e.k==="chest"||e.k==="drop"){ const g=ITEMS.find(i=>i.id==="gizmo"); src=g.audio; start=Math.max(0,g.open-SEARCH); dur=1.0; }
@@ -2261,7 +2266,7 @@ function mmPlaySound(e){
   const go=()=>{ if(tok!==mmAudTok) return; try{ mmAud.currentTime=start; }catch(_){} mmAud.play().catch(()=>{}); if(dur) mmAudStop=setTimeout(()=>mmAud.pause(),dur*1000); };
   if(mmAud.readyState>=1) go(); else mmAud.addEventListener("loadedmetadata",go,{once:true});
 }
-function mmStopSound(){ mmAudTok++; clearTimeout(mmAudStop); try{ mmAud.pause(); }catch(e){} }
+function mmStopSound(){ mmAudTok++; clearTimeout(mmAudStop); try{ mmAud.pause(); mmStormAud.pause(); }catch(e){} }
 function stopPlay(){ mmStopSound(); clearInterval(mmTimer); mmTimer=null; const b=$("mmPlay"); if(b) b.textContent="▶"; }
 $("mmFile").onchange=e=>{
   const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
