@@ -16,7 +16,7 @@ using Unreal.Core.Contracts;
 using Unreal.Core.Models;
 using Unreal.Core.Models.Enums;
 
-const int CacheVersion = 22; // 22: health from unnamed health set blocks; 21: rift vs launch pad; 20: health from FortHealthSet; 19: rifts; 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
+const int CacheVersion = 23; // 23: sprite gizmos you used; 22: 22: health from unnamed health set blocks; 21: rift vs launch pad; 20: health from FortHealthSet; 19: rifts; 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
 // 4: downs, keys, kill feed timing
 const int FirstPort = 47123;
 
@@ -688,6 +688,19 @@ static class PathRead
         return t.Trim();
     }
     static readonly System.Text.RegularExpressions.Regex LootActor = new(@"SupplyDrop|Llama");
+    // Sprite gizmos (they sit in the pickaxe slot): Sprite Locator, Lucky Locator, Portable Extractor, Extraction Accelerator, Golden Fireworks
+    static readonly System.Text.RegularExpressions.Regex GizmoItem = new(@"RelicFinder|LuckyLocator|RelicExtractor|PortableExtract|ExtractionAccel|RelicAccel|FlameCeleb|SpriteLocator|Gizmo", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    public static bool IsGizmoName(string name) => GizmoItem.IsMatch(name) && !name.Contains("Prj");
+    public static string GizmoLabel(string raw)
+    {
+        var n = raw.ToLowerInvariant();
+        if (n.Contains("luckylocator")) return "Lucky Locator";
+        if (n.Contains("relicfinder") || n.Contains("spritelocator")) return "Sprite Locator";
+        if (n.Contains("relicextractor") || n.Contains("portableextract")) return "Portable Extractor";
+        if (n.Contains("accel")) return "Extraction Accelerator";
+        if (n.Contains("flameceleb")) return "Golden Fireworks";
+        return "Sprite gizmo";
+    }
     public static string? LootKind(string name) => !LootActor.IsMatch(name) || name.Contains("Balloon") || name.Contains("Spawner") || name.Contains("Prj") || name.Contains("Pickup") || name.Contains("Default__") ? null
         : name.Contains("Llama") ? "llama" : "drop";
     // drivable things: cars ("Valet_..."), boats, bikes... but not their spawners or static props
@@ -705,7 +718,7 @@ static class PathRead
         var prevAlias = Unreal.Core.NetFieldParser.AliasResolver;
         Unreal.Core.NetFieldParser.AliasResolver = p =>
             prevAlias?.Invoke(p) ?? (LastPart(p) is var lp && (lp.StartsWith("B_") || lp.StartsWith("WID_")) && !lp.Contains("Prj") && (IsKeyName(lp) || IsShockName(lp)) ? GenericWeapon.GroupPath
-                : (lp.StartsWith("B_") || lp.StartsWith("WID_")) && IsHealName(lp) ? GenericWeapon.GroupPath
+                : (lp.StartsWith("B_") || lp.StartsWith("WID_")) && (IsHealName(lp) || IsGizmoName(lp)) ? GenericWeapon.GroupPath
                 : LootKind(lp) is string lk && lp.EndsWith("_C") ? (lk == "llama" ? LlamaPath : DropPath) is var lpth && lpth != p ? lpth : null
                 : IsVehicle(lp) ? GenericVehicle.GroupPath : null);
         var prevFilter = Unreal.Core.RawProbe.Filter; var prevSink = Unreal.Core.RawProbe.Sink;
@@ -1100,6 +1113,10 @@ static class PathRead
         }
 
         // reboot cards: a squadmate's card that went away before it ran out = someone picked it up
+        // sprite gizmos you used (they come out of the pickaxe slot when you use one)
+        var gizmos = new JsonArray();
+        foreach (var g in reader.GizmoHolds.Where(x => pawns.Contains(x.Pawn) && x.T >= landT - 5).OrderBy(x => x.T))
+        { var at = At(pts, g.T); if (at != null) gizmos.Add(new JsonArray(Math.Round(g.T, 1), Math.Round(at.X), Math.Round(at.Y), PathRead.GizmoLabel(g.Name))); }
         var cards = new JsonArray();
         foreach (var (t, ps, up) in reader.CardTaken)
         {
@@ -1124,6 +1141,7 @@ static class PathRead
                 lines.AddRange(reader.CardLog);
                 foreach (var (ch, la) in reader.LootActors) lines.Add($"loot #{ch} {la.Kind} seen {la.T0:0.0}s at {la.X:0},{la.Y:0}; opened flag {(reader.LootFlagged.TryGetValue(ch, out var lf) ? lf.ToString("0.0") : "-")}; gone {(reader.LootClosed.TryGetValue(ch, out var lc) ? lc.ToString("0.0") : "-")}");
                 foreach (var hh in reader.HealHolds.Where(x => pawns.Contains(x.Pawn))) lines.Add($"{hh.T,8:0.0} heal item in your hands: {hh.Name}");
+                foreach (var gh in reader.GizmoHolds.Where(x => pawns.Contains(x.Pawn))) lines.Add($"{gh.T,8:0.0} gizmo in your hands: {gh.Name}");
                 foreach (var u in pawns.Append(myPsR).SelectMany(p => reader.Hp.TryGetValue(p, out var l) ? l : new List<(double T, float? H, float? S)>()).OrderBy(u => u.T)) lines.Add($"{u.T,8:0.0} health {u.H?.ToString("0") ?? "-"} shield {u.S?.ToString("0") ?? "-"}");
                 File.WriteAllLines(Path.Combine(DebugDir, Path.GetFileNameWithoutExtension(f.Name) + ".extra.txt"), lines);
             }
@@ -1145,7 +1163,7 @@ static class PathRead
             ["moves"] = Moves(myMoves),
             ["emotes"] = myEmotes,
             ["reboots"] = reader.RebootsFor(crew),
-            ["damage"] = damage, ["heals"] = heals, ["fights"] = fights, ["loot"] = loot, ["cards"] = cards,
+            ["damage"] = damage, ["heals"] = heals, ["fights"] = fights, ["loot"] = loot, ["cards"] = cards, ["gizmos"] = gizmos,
         };
     }
     // [t, x, y, "zipline" | "shockwave" | "launchpad"]
@@ -1203,6 +1221,7 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
         return found;
     }
     public readonly Dictionary<uint, List<(double T, float? H, float? S)>> Hp = new();    // pawn -> health / shield updates
+    public readonly List<(double T, uint Pawn, string Name)> GizmoHolds = new();         // sprite gizmos in someone's hands (= used)
     public readonly List<(double T, uint Pawn, string Name)> HealHolds = new();          // heal items in someone's hands
     public readonly Dictionary<uint, (string Kind, double T0, double X, double Y)> LootActors = new(); // llama / supply drop channels
     public readonly Dictionary<uint, double> LootFlagged = new();                         // channel -> when the replay said it was opened
@@ -1556,6 +1575,7 @@ sealed class PathReader : FortniteReplayReader.ReplayReader
             if (string.IsNullOrEmpty(name)) name = _chanName.GetValueOrDefault(channelIndex, "");
             if (PathRead.IsKeyName(name ?? "")) { _keyChannels.Add(channelIndex); KeyHolds.Add((Now, holder, name!, channelIndex)); }
             else if (PathRead.IsShockName(name ?? "") && !_shockChannels.Contains(channelIndex)) { _shockChannels.Add(channelIndex); ShockHolds.Add((Now, holder)); }
+            else if (PathRead.IsGizmoName(name ?? "")) { var lastG = GizmoHolds.LastOrDefault(h => h.Pawn == holder); if (lastG.Name != name || Now - lastG.T > 20) GizmoHolds.Add((Now, holder, name!)); }
             else if (PathRead.IsHealName(name ?? "")) { var lastH = HealHolds.LastOrDefault(h => h.Pawn == holder); if (lastH.Name != name || Now - lastH.T > 2) HealHolds.Add((Now, holder, name!)); }
         }
         if (exportGroup is GenericVehicle gv && gv.ReplicatedMovement is { } vm && vm.Location != null && Channels[channelIndex]?.ActorId is uint vid
