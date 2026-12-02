@@ -79,6 +79,14 @@ try
     foreach (var kv in names ?? ChestCounter.Store.DefaultPrizeNames) ChestCounter.TreasureNames.PrizeNames[kv.Key] = kv.Value;
 }
 catch { }
+// the golden chest prize ids, as named in game (these win over older guesses in treasures.json)
+foreach (var (n, name) in new (int, string)[] {
+    (1, "Solid Gold A$AP Rocky"), (2, "Solid Gold A$AP Rocky's Gauntlets"), (3, "No Trespassing"), (4, "Plunder in Paradise"), (5, "Gold Mercedes-AMG G 63 Decal"),
+    (14, "Solid Gold Lil Uzi Vert"), (15, "Diamond and Gold"), (16, "London"), (17, "So Kawaii"), (18, "Gold Cadillac CT5-V Decal"),
+    (19, "Solid Gold Miku"), (20, "Miku's Takarabako"), (21, "PPPP"), (22, "May Fortune Find You"), (23, "Gold Corvette"),
+    (24, "Solid Gold Kasane Teto"), (25, "Solid Gold High Tide and Wavecutter"), (26, "Wellerman"), (27, "Oscar's Wraps"), (28, "Gold Lamborghini Urus SE Decal"),
+    (29, "Solid Gold Captain X"), (30, "Solid Gold Roasted Meat"), (31, "I Follow Rivers (The Magician Remix)"), (32, "Jones and the Straw Hats"), (33, "Gold Mercedes-AMG G 63 Decal II") })
+    ChestCounter.TreasureNames.PrizeNames[$"DelilahPrize:dpid_item{n}"] = name;
 
 // Older history from the ChestCounter app (replays Fortnite already deleted), so nothing is lost
 var oldHistory = new List<JsonObject>();

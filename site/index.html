@@ -631,7 +631,7 @@ body.pmfs .pmstage{position:fixed;inset:0;z-index:9999;height:auto;border-radius
 .pmcard{position:absolute;left:10px;top:10px;max-width:min(420px,calc(100% - 70px));background:rgba(10,18,48,.94);border:1px solid #2f4a8a;border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:14px;cursor:default}
 .pmct{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.pmx{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
 .pmcs{line-height:1.45;margin-bottom:8px}
-.pmprefs{margin-top:4px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08)}.pmpl{width:66px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;opacity:.6}
+.pmprefs{margin-top:4px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08)}.pmpl{min-width:66px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;opacity:.6}
 .pmprefs .mmbtn{padding:4px 8px;font-size:12.5px}.pmcrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 .pmname{background:#0b1640;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:14px;min-width:0;flex:1}
 .pmlow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:8px}@media(max-width:900px){.pmlow{grid-template-columns:1fr}}
@@ -790,14 +790,14 @@ body.pmfs .pmstage{position:fixed;inset:0;z-index:9999;height:auto;border-radius
       <thead><tr><th>Treasure</th><th class="num">Per chest</th><th class="num">%</th></tr></thead>
       <tbody id="odds"></tbody>
     </table>
-    <div class="note">Odds from Epic's published Treasure Hunt table (via fortnite.gg). Power Hour (Treasure Hours) boosts: Gold Outfit 7.5×, Pirate Shop Access 1.5×, Vehicle &amp; Decal 10×. During Golden Week (Nov 28 – Dec 5) every week's treasure returns: all 5 gold outfits at 2× each (15× each in Treasure Hours), and every past vehicle, pickaxe/back bling, jam track and loading screen at its normal per-item rate. “???” marks a 5th item that hasn't been revealed yet. Each chest gives at most one treasure. In-game you can't get the same treasure twice (except gizmos); the simulator ignores that. Epic doesn't publish odds for each gizmo, so the split between gizmos is estimated from a real inventory of 665 gizmos.</div>
+    <div class="note">Odds from Epic's published Treasure Hunt table (via fortnite.gg). Power Hour (Treasure Hours) boosts: Pirate Shop Access 10× (1 in 13,750), each Gold Outfit 10× (1 in 156,250), Vehicle &amp; Decal 10× (about 1 in 781). During Golden Week (Nov 28 – Dec 5) every week's treasure returns: all 5 gold outfits at 2× each (20× each in Treasure Hours), and every past vehicle, pickaxe/back bling, jam track and loading screen at its normal per-item rate. “???” marks a 5th item that hasn't been revealed yet. Each chest gives at most one treasure. In-game you can't get the same treasure twice (except gizmos); the simulator ignores that. Epic doesn't publish odds for each gizmo, so the split between gizmos is estimated from a real inventory of 665 gizmos.</div>
   </details>
 </div>
 
 <script>
 const ITEMS = [ // rarest first. open = seconds into the sound when the chest bursts open
-  {id:"outfit",   name:"Solid Gold Kasane Teto", type:"Outfit", short:"Solid Gold Kasane Teto", img:"img/outfit.jpg", emoji:"👑", base:1562500, boost:7.5, color:"var(--outfit)",   open:2.05, item:3.8, banner:5.2, dur:8.47, fx:1},
-  {id:"pirate",   name:"Pirate Shop Access", type:"Item Shop Token", short:"Pirate Shop Access", img:"img/pirate.png", fit:"contain", emoji:"🏴‍☠️", base:137500,  boost:1.5, color:"var(--pirate)",   open:.4, burst:3.5, item:5.05, big:5.1, banner:5.4, ghostOut:7.9, shrink:8.8, dur:10.53, fx:1, special:true},
+  {id:"outfit",   name:"Solid Gold Kasane Teto", type:"Outfit", short:"Solid Gold Kasane Teto", img:"img/outfit.jpg", emoji:"👑", base:1562500, boost:10,  color:"var(--outfit)",   open:2.05, item:3.8, banner:5.2, dur:8.47, fx:1},
+  {id:"pirate",   name:"Pirate Shop Access", type:"Item Shop Token", short:"Pirate Shop Access", img:"img/pirate.png", fit:"contain", emoji:"🏴‍☠️", base:137500,  boost:10,  color:"var(--pirate)",   open:.4, burst:3.5, item:5.05, big:5.1, banner:5.4, ghostOut:7.9, shrink:8.8, dur:10.53, fx:1, special:true},
   {id:"vehicle",  name:"Lamborghini Urus SE", type:"Vehicle", short:"Lamborghini Urus SE", img:"img/vehicle.png", fit:"contain", emoji:"🚗", base:7813,    boost:10,  color:"var(--vehicle)",  open:1.7, item:2.0, banner:3.1, dur:4.54, fx:.7},
   {id:"backbling",name:"Solid Gold High Tide and Wavecutter", type:"Back Bling", short:"High Tide & Wavecutter", img:"img/backbling.jpg", emoji:"🎒", base:568,     boost:1,   color:"var(--backbling)",open:1.8, item:2.0, banner:3.1, dur:7.25, fx:.5},
   {id:"jam",      name:"Wellerman", type:"Jam Track", short:"Wellerman", img:"img/jam.jpg", emoji:"🎵", base:391,     boost:1,   color:"var(--jam)",      open:1.95, item:2.3, banner:3.3, dur:4.67, fx:.4},
@@ -828,7 +828,7 @@ let amount = 1;
 const AMTS=[1,5,10,50,100,1000,10000,100000];
 
 // Golden Week: all 5 gold outfits are in chests, each at 2x the normal outfit rate (so "any gold outfit" is 10x),
-// and Treasure Hours multiply outfits by a further 7.5x (15x per outfit).
+// and Treasure Hours multiply outfits by a further 10x (20x per outfit).
 const UNK={name:"???", emoji:"❓", unknown:true};
 const GOLDS=[
   {name:"Solid Gold A$AP Rocky", img:"img/v_outfit0.jpg"},
@@ -845,6 +845,18 @@ const VARS={
            {name:"Miku's Takarabako",img:"img/v_backbling2.jpg"},{name:"Solid Gold High Tide and Wavecutter",short:"High Tide & Wavecutter",img:"img/v_backbling3.jpg"},{name:"Solid Gold Roasted Meat",img:"img/v_backbling4.jpg"}],
   jam:[{name:"No Trespassing",img:"img/v_jam0.jpg"},{name:"London",img:"img/v_jam1.jpg"},{name:"PPPP",img:"img/v_jam2.jpg"},{name:"Wellerman",img:"img/v_jam3.jpg"},{name:"I Follow Rivers (The Magician Remix)",short:"I Follow Rivers",img:"img/v_jam4.jpg"}],
   loading:[{name:"Plunder in Paradise",img:"img/v_loading0.jpg"},{name:"So Kawaii",img:"img/v_loading1.jpg"},{name:"May Fortune Find You",img:"img/v_loading2.jpg"},{name:"Oscar's Wraps",img:"img/v_loading3.jpg"},{name:"Jones and the Straw Hats",img:"img/v_loading4.jpg"}]};
+// golden chest prize ids (dpid_itemN) -> the treasure, and where it sits in the tracker [category, slot]
+const DPID={1:["Solid Gold A$AP Rocky","outfit",0],2:["Solid Gold A$AP Rocky's Gauntlets","backbling",0],3:["No Trespassing","jam",0],4:["Plunder in Paradise","loading",0],5:["Gold Mercedes-AMG G 63 Decal","vehicle",0],
+  14:["Solid Gold Lil Uzi Vert","outfit",1],15:["Diamond and Gold","backbling",1],16:["London","jam",1],17:["So Kawaii","loading",1],18:["Gold Cadillac CT5-V Decal","vehicle",1],
+  19:["Solid Gold Miku","outfit",2],20:["Miku's Takarabako","backbling",2],21:["PPPP","jam",2],22:["May Fortune Find You","loading",2],23:["Gold Corvette","vehicle",2],
+  24:["Solid Gold Kasane Teto","outfit",3],25:["Solid Gold High Tide and Wavecutter","backbling",3],26:["Wellerman","jam",3],27:["Oscar's Wraps","loading",3],28:["Gold Lamborghini Urus SE Decal","vehicle",3],
+  29:["Solid Gold Captain X","outfit",4],30:["Solid Gold Roasted Meat","backbling",4],31:["I Follow Rivers (The Magician Remix)","jam",4],32:["Jones and the Straw Hats","loading",4],33:["Gold Mercedes-AMG G 63 Decal II","vehicle",4]};
+// names older versions gave these ids (some were guesses) -> id
+const OLD_TRE={"a$ap rocky solid gold gauntlets (pickaxe) ?":1,"guanteletes de a$ap rocky de oro macizo (pico) ?":1,"plunder in paradise (loading screen)":2,"plunder in paradise (pantalla de carga)":2,
+  "mercedes-amg g 63 (vehicle) ?":3,"mercedes-amg g 63 (vehículo) ?":3,"no trespassing (music track)":4,"no trespassing (pista musical)":4};
+function fixTre(n,id){ const m=String(id||n||"").match(/dpid_?item(\d+)/i); if(m&&DPID[+m[1]]) return DPID[+m[1]][0];
+  const o=OLD_TRE[String(n||"").toLowerCase()]; return o?DPID[o][0]:n; }
+function ccFixTre(c){ if(c&&c.matches) c.matches.forEach(m=>{ if(m.tre) m.tre=m.tre.map(n=>fixTre(n)); }); return c; }
 const CUR=3; // this week's item in each pool
 const ANY={outfit:"Any Gold Outfit",vehicle:"Any Vehicle & Decal",backbling:"Any Pickaxe / Back Bling",jam:"Any Jam Track",loading:"Any Loading Screen"};
 const golden=()=>$("golden").checked;
@@ -2317,7 +2329,7 @@ $("mmFile").onchange=e=>{
   const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
   rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(!d.matches||!d.matches.length) throw 0;
       const total=d.matches.length;
-      d.matches=d.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),m)).sort((a,b)=>new Date(b.start)-new Date(a.start)); d.file=f.name;
+      d.matches=d.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),(m.treasures||[]).forEach(t=>t[3]=fixTre(t[3])),m)).sort((a,b)=>new Date(b.start)-new Date(a.start)); d.file=f.name;
       if(!d.matches.length){ $("mmOut").innerHTML=`<div class="cres"><div class="sub2">This file has ${total} match${total===1?"":"es"}, but none of them have any path points. ReplayPaths couldn't find your movement in those replays.</div></div>`; e.target.value=""; return; }
       mm=d; cleanAll(); mmSel=0; mmT=1e9; try{ localStorage.setItem("fnPaths",JSON.stringify(d)); }catch(_){} if(cc) renderCC();
       $("mmOut").innerHTML=""; renderMap();
@@ -2400,9 +2412,10 @@ function renderTracker(){
   const out=$("trOut"); if(!out) return;
   const norm=t=>String(t||"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const finds=[]; (cc?cc.matches:[]).forEach(m=>(m.tre||[]).forEach(n=>finds.push({n, nn:norm(n), t:m.t, file:m.file, used:false})));
-  const hits=v=>{ const a=norm(v.name), b=norm(v.short||""); return finds.filter(f=>{ const ok=f.nn&&(f.nn===a||f.nn.includes(a)||(a.includes(f.nn)&&f.nn.length>6)||(b&&b.length>5&&f.nn.includes(b))); if(ok) f.used=true; return ok; }); };
+  const alias={}; Object.values(DPID).forEach(([n,c,k])=>{ (alias[c+":"+k]=alias[c+":"+k]||[]).push(norm(n)); });
+  const hits=(v,id,k)=>{ const a=norm(v.name), b=norm(v.short||""), al=alias[id+":"+k]||[]; return finds.filter(f=>{ const ok=f.nn&&(al.includes(f.nn)||f.nn===a||f.nn.includes(a)||(a.includes(f.nn)&&f.nn.length>6)||(b&&b.length>5&&f.nn.includes(b))); if(ok) f.used=true; return ok; }); };
   let own=0, found=0, total=0;
-  const cats=Object.keys(CAT).map(id=>{ const tiles=VARS[id].map((v,k)=>{ total++; const h=hits(v), o=ownedV(id,k); if(o) own++; if(h.length) found++;
+  const cats=Object.keys(CAT).map(id=>{ const tiles=VARS[id].map((v,k)=>{ total++; const h=hits(v,id,k), o=ownedV(id,k); if(o) own++; if(h.length) found++;
       const first=h.map(f=>f.t).filter(Boolean).sort()[0];
       return `<div class="trt ${o?"own":""}"><div class="trp">${vpic(v)}</div><div class="trn">${esc(v.name)}</div>
         <div class="trs">${h.length?`🎉 Found ×${h.length}${first?` · first ${new Date(first).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:""}`:`<span style="opacity:.6">Not found in your games yet</span>`}</div>
@@ -2717,14 +2730,14 @@ $("fontLbl").parentElement.addEventListener("contextmenu",e=>{ e.preventDefault(
 
 
 // ---- ChestCounter import (github.com/xdoofy92/ChestCounter): data.json or matches.csv ----
-let cc=null; try{ cc=JSON.parse(localStorage.getItem("fnChestCounter")); }catch(e){}
+let cc=null; try{ cc=ccFixTre(JSON.parse(localStorage.getItem("fnChestCounter"))); }catch(e){}
 const prettyMode=p=>{ if(!p) return "Battle Royale"; let x=p.replace(/^Playlist_/i,"").replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2");
   return x.replace(/\bDefault\b ?/i,"").trim()||"Battle Royale"; };
 function ccFromJson(d){
   const ms=(d.Matches||[]).filter(m=>m.IsBattleRoyale!==false && !m.NotTrackedOwner);
   return ms.map(m=>({ file:m.ReplayFile||null, t:utcStr(m.MatchStartUtc||m.AnalyzedAtUtc), mode:prettyMode(m.Playlist), player:m.PlayerName||"", id:m.EpicId||m.PlayerName||"",
     place:m.Placement??null, players:m.TotalPlayers??null, elims:m.Eliminations??null, chests:m.ChestsOpened||0, ammo:m.AmmoBoxesOpened||0,
-    tre:(m.TreasureFinds||[]).map(f=>f.DisplayName||f.Item||f.PrizeId||"Treasure"), pirate:(m.TreasureFinds||[]).some(f=>f.IsPirateToken),
+    tre:(m.TreasureFinds||[]).map(f=>fixTre(f.DisplayName||f.Item||f.PrizeId||"Treasure",f.PrizeId)), pirate:(m.TreasureFinds||[]).some(f=>f.IsPirateToken),
     mates:(m.Teammates||[]).map(t=>({name:t.Name, chests:t.ChestsSeen||0})), mateChests:(m.Teammates||[]).reduce((a,t)=>a+(t.ChestsSeen||0),0) }));
 }
 function ccFromCsv(txt){
@@ -2906,7 +2919,7 @@ function suggestRoute(sx,sy,n=8){
 let ROUTES=[]; try{ ROUTES=JSON.parse(localStorage.getItem("fnRoutes")||"[]"); }catch(e){}
 function saveRoutes(){ try{ localStorage.setItem("fnRoutes",JSON.stringify(ROUTES)); }catch(e){} }
 const ROUTE_COLS=["#ffd84a","#4fc3ff","#ff6bd6","#5fff8a","#ff8a1f","#b48cff","#ff4d6d","#2fe0c8"];
-const pm={x:0,y:0,s:0, view:"", plan:false, start:null, stops:7000, prefs:{area:"any",places:"any",dir:"any"}, route:null, focus:null, built:false, lastU:0, raf:0, del:null};
+const pm={x:0,y:0,s:0, view:"", plan:false, start:null, stops:7000, prefs:{area:"any",places:"any",dir:"any",loc:0}, route:null, focus:null, built:false, lastU:0, raf:0, del:null};
 try{ const o=JSON.parse(localStorage.getItem("fnPm")||"{}"); if(o.view!=null) pm.view=o.view; if(o.stops>=1000) pm.stops=o.stops; if(o.prefs) Object.assign(pm.prefs,o.prefs); }catch(e){}
 function pmStore(){ try{ localStorage.setItem("fnPm",JSON.stringify({view:pm.view,stops:pm.stops,prefs:pm.prefs})); }catch(e){} }
 const pmShown=()=>new Set(ROUTES.filter(r=>r.show).map(r=>r.id));
@@ -2953,6 +2966,7 @@ function routeSvg(r, col, u, dim){
   const big=r.kind==="plan"&&r.stops.length<=20;
   (r.stops||[]).forEach((c,i)=>{ const [x,y]=c, rr=(big?11:r.kind==="plan"?7.5:5.5)*k;
     out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr}" fill="${col}" stroke="#000" stroke-width="${1.8*k}"/>`+(r.kind==="plan"||(r.stops.length<=40)?`<text x="${x.toFixed(1)}" y="${(y+.5*k).toFixed(1)}" font-size="${(big?12:r.kind==="plan"?(i+1>99?6:7.5):8.5)*k}" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle" font-family="Inter,Arial,sans-serif">${i+1}</text>`:"")); });
+  (r.uses||[]).forEach(([x,y])=>{ const q=10*k; out.push(`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><path d="M0,${-q} L${q},0 L0,${q} L${-q},0Z" fill="#b48cff" stroke="#000" stroke-width="${1.8*k}"/><text y="${(.8*k).toFixed(2)}" font-size="${(10*k).toFixed(2)}" text-anchor="middle" dominant-baseline="middle">📡</text></g>`); });
   return `<g opacity="${dim?.55:1}">${out.join("")}</g>`;
 }
 function pmRoutesSvg(u){ let s="";
@@ -3007,14 +3021,21 @@ function longRoute(sx,sy,target){
     x=best.c.x; y=best.c.y; }
   return {stops, len};
 }
+// Sprite Locators ping the nearest buried Sprite Chest, made just for you: use them where the route is thinnest
+// (the longest hops between chest groups), spread out so they don't all land in one place
+function locatorSpots(pts,n){ if(!n||pts.length<3) return [];
+  const hops=[]; for(let i=1;i<pts.length;i++) hops.push({i, d:Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])});
+  hops.sort((a,b)=>b.d-a.d); const pick=[];
+  for(const h of hops){ if(pick.length>=n) break; if(pick.some(p=>Math.abs(p-h.i)<Math.max(4,pts.length/(n*2.5)))) continue; pick.push(h.i); }
+  return pick.sort((a,b)=>a-b).map(i=>[+pts[i-1][0].toFixed(1),+pts[i-1][1].toFixed(1)]); }
 function pmPlanFrom(x,y){
   const R=longRoute(x,y,pm.stops/PX_M), pts=[[x,y],...R.stops.map(c=>[c.x,c.y])];
-  pm.start=[x,y]; pm.route={kind:"plan", start:[x,y], pts, stops:R.stops.map(c=>[+c.x.toFixed(1),+c.y.toFixed(1),c.n]), spots:R.stops.reduce((a,c)=>a+c.n,0), len:R.len, place:placeOf(x,y)};
+  pm.start=[x,y]; pm.route={kind:"plan", start:[x,y], pts, stops:R.stops.map(c=>[+c.x.toFixed(1),+c.y.toFixed(1),c.n]), spots:R.stops.reduce((a,c)=>a+c.n,0), len:R.len, place:placeOf(x,y), uses:locatorSpots(pts,pm.prefs.loc||0)};
   pmPanel(); pmLayers(true);
 }
 const pmMin=len=>Math.max(1,Math.round((len*PX_M/5.5+0)/60));
 function routeStats(r){ const mt=Math.round((r.len??pathLen(r.pts))*PX_M);
-  return r.kind==="plan"?`${r.stops.length} stops · ~${r.spots} chest spots · ${mt>=1000?(mt/1000).toFixed(1)+" km":fmt(mt)+" m"} · ~${pmMin(r.len)} min on foot`
+  return r.kind==="plan"?`${r.stops.length} stops · ~${r.spots} chest spots${(r.uses||[]).length?` + ${r.uses.length} Sprite Locator${r.uses.length>1?"s":""}`:""} · ${mt>=1000?(mt/1000).toFixed(1)+" km":fmt(mt)+" m"} · ~${pmMin(r.len)} min on foot`
     :`${r.chests??r.stops.length} chests · ${fmt(mt)} m${r.date?` · ${when(new Date(r.date).getTime())}`:""}`; }
 function pathLen(p){ let l=0; for(let i=1;i<(p||[]).length;i++) l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]); return l; }
 // the panel on the map while planning
@@ -3026,17 +3047,17 @@ function pmPanel(){ const el=$("pmPlanCard"); if(!el) return;
       :`<div class="pmcs">Tap the map where you want to land, or pick a place:</div>`}
     <div class="pmcrow"><select class="hdsel" id="pmStartSel"><option value="">Start at…</option>${POIS.slice(0,13).map(([n],i)=>`<option value="${i}">${hdEsc(n)}</option>`).join("")}</select>
       <span class="ccrange">${[[2000,"Short · 2 km"],[4000,"Half a game · 4 km"],[7000,"Full game · 7 km"]].map(([n,t])=>`<button class="mmbtn ${pm.stops===n?"on":""}" data-pms="${n}">${t}</button>`).join("")}</span></div>
-    <div class="pmprefs">${[["area","Where",[["any","Anywhere"],["coast","🏖️ Edge of the map"],["inland","🌳 Inland"]]],["places","Places",[["any","Any"],["named","🏘️ Named places"],["wilds","🌿 Avoid named places"]]],["dir","Direction",[["any","Any"],["cw","↻ Clockwise"],["ccw","↺ Counter-clockwise"]]]]
-      .map(([k,t,o])=>`<div class="pmcrow"><span class="pmpl">${t}</span><span class="ccrange">${o.map(([v,l])=>`<button class="mmbtn ${pm.prefs[k]===v?"on":""}" data-pref="${k}" data-v="${v}">${l}</button>`).join("")}</span></div>`).join("")}</div>
+    <div class="pmprefs">${[["area","Where",[["any","Anywhere"],["coast","🏖️ Edge of the map"],["inland","🌳 Inland"]]],["places","Places",[["any","Any"],["named","🏘️ Named places"],["wilds","🌿 Avoid named places"]]],["dir","Direction",[["any","Any"],["cw","↻ Clockwise"],["ccw","↺ Counter-clockwise"]]],["loc","📡 Sprite Locators",[[0,"None"],[1,"1"],[2,"2"],[3,"3"]]]]
+      .map(([k,t,o])=>`<div class="pmcrow"><span class="pmpl">${t}</span><span class="ccrange">${o.map(([v,l])=>`<button class="mmbtn ${String(pm.prefs[k]??"")===String(v)?"on":""}" data-pref="${k}" data-v="${v}">${l}</button>`).join("")}</span></div>`).join("")}</div>
     ${r?`<div class="pmcrow"><input class="pmname" id="pmName" maxlength="40" value="${hdEsc("Route from "+(/^Wilds near /.test(r.place)?r.place.slice(11):r.place))}"><button class="mmbtn on" id="pmSaveR">💾 Save route</button></div><div class="note" style="margin:4px 0 0">Tap somewhere else to start over from there.</div>`:""}`;
   $("pmPlanX").onclick=()=>pmSetPlan(false);
   $("pmStartSel").onchange=e=>{ const p=POIS[+e.target.value]; if(p){ pmPlanFrom(p[1],p[2]); pmZoomTo(pm.route.pts); } };
-  el.querySelectorAll("[data-pref]").forEach(b=>b.onclick=()=>{ pm.prefs[b.dataset.pref]=b.dataset.v; pmStore();
+  el.querySelectorAll("[data-pref]").forEach(b=>b.onclick=()=>{ pm.prefs[b.dataset.pref]=b.dataset.pref==="loc"?+b.dataset.v:b.dataset.v; pmStore();
     const go=()=>{ if(pm.start) pmPlanFrom(...pm.start); else pmPanel(); };
     if(b.dataset.pref==="area"&&b.dataset.v!=="any"&&!COAST) coastPrep(go); go(); });
   el.querySelectorAll("[data-pms]").forEach(b=>b.onclick=()=>{ pm.stops=+b.dataset.pms; pmStore(); if(pm.start) pmPlanFrom(...pm.start); else pmPanel(); });
   if($("pmSaveR")) $("pmSaveR").onclick=()=>{ const r=pm.route; if(!r) return;
-    ROUTES.unshift({id:Date.now().toString(36), name:($("pmName").value||"My route").slice(0,40), kind:"plan", start:r.start, pts:r.pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]), stops:r.stops, spots:r.spots, len:r.len, place:r.place, created:Date.now(), show:true, col:ROUTE_COLS[ROUTES.length%ROUTE_COLS.length]});
+    ROUTES.unshift({id:Date.now().toString(36), name:($("pmName").value||"My route").slice(0,40), kind:"plan", start:r.start, pts:r.pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]), stops:r.stops, spots:r.spots, len:r.len, place:r.place, uses:r.uses||[], created:Date.now(), show:true, col:ROUTE_COLS[ROUTES.length%ROUTE_COLS.length]});
     saveRoutes(); pm.route=null; pm.start=null; pmSetPlan(false); toast("💾 Route saved"); };
 }
 function pmSetPlan(v){ pm.plan=v; if(v&&pm.prefs.area!=="any") coastPrep(()=>{ if(pm.start) pmPlanFrom(...pm.start); }); if(!v){ pm.route=null; pm.start=null; } const b=$("pmPlan"); if(b) b.classList.toggle("on",v);
@@ -3338,7 +3359,7 @@ function applyAppData(d){
           const prof=cc&&cc.live&&ids[cc.profile]?cc.profile:Object.keys(ids).sort((a,b)=>ids[b]-ids[a])[0];
           cc={live:true, file:"your replays", at:Date.now(), matches:ms, profile:prof}; renderCC(); }
         // match map
-        const p=d.paths; if(p&&p.matches){ p.matches=p.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),m)).sort((a,b)=>new Date(b.start)-new Date(a.start));
+        const p=d.paths; if(p&&p.matches){ p.matches=p.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),(m.treasures||[]).forEach(t=>t[3]=fixTre(t[3])),m)).sort((a,b)=>new Date(b.start)-new Date(a.start));
           if(p.matches.length){ const keep=mm&&mm.matches&&mm.matches[mmSel]?mm.matches[mmSel].file:null;
             p.file="your replays"; mm=p; mm.available=p.available||p.matches.length;
             if(mmPendingOpen){ const f=mmPendingOpen; mmPendingOpen=null; const j=mm.matches.findIndex(m=>m.file===f); if(j>=0){ mmSel=j; mmT=1e9; stopPlay(); showTab("match-map",true); $("mmOut").innerHTML=""; renderMap(); if(cc) renderCC(); return; } } cleanAll(); const i=keep?mm.matches.findIndex(m=>m.file===keep):-1; if(i>=0) mmSel=i; else { mmSel=0; mmT=1e9; } if(cc) renderCC();
