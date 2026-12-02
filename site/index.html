@@ -2211,7 +2211,11 @@ function showImageBox(url){
 // ---- Match Map sounds: while a match plays out, each thing that pops up plays its sound (a new one cuts off the last) ----
 const MSND={bus:["🚌 Battle bus","a/s_bus.mp4"], chest:["📦 Chest opened"], treasure:["🏆 Treasure"], elim:["❌ Elim","a/s_elim.mp4"], down:["🔻 Knock","a/s_down.mp4"],
   shield:["🛡️ Shield potion","a/s_shield.mp4"], heal:["➕ Healing","a/s_heal.mp4"], reboot:["♻️ Reboot","a/s_reboot.mp4"], card:["🪪 Reboot card","a/s_card.mp4"],
-  emote:["💃 Emote","a/s_emote.mp4"], rift:["🌌 Rift","a/s_rift.mp4"], zipline:["🪂 Zipline","a/s_zipline.mp4"], shockwave:["💨 Shockwave","a/s_shockwave.mp4"]};
+  emote:["💃 Emote","a/s_emote.mp4"], rift:["🌌 Rift","a/s_rift.mp4"], zipline:["🪂 Zipline","a/s_zipline.mp4"], shockwave:["💨 Shockwave","a/s_shockwave.mp4"],
+  land:["🛬 Landing","a/s_land.mp4"], death:["☠️ You're eliminated","a/s_elim.mp4"], car:["🚗 Vehicle","a/s_car.mp4"], launchpad:["🚀 Launch pad","a/s_launchpad.mp4"],
+  llama:["🦙 Loot llama","a/s_llama.mp4"], drop:["🪂 Supply drop"], ammo:["🟩 Ammo box","a/s_ammo.mp4"], damage:["💔 Taking damage","a/s_damage.mp4"],
+  stormshrink:["🌀 Storm shrinking","a/s_stormshrink.mp4"], stormclosed:["🌀 Storm closed","a/s_stormclosed.mp4"], key:["🔑 Key","a/s_key.mp4"], vault:["🚪 Vault door","a/s_vault.mp4"],
+  victory:["👑 Victory Royale","a/s_victory.mp4"]};
 let mmSnd=true, mmSndOff=new Set(); try{ mmSnd=localStorage.getItem("fnMmSnd")!=="0"; mmSndOff=new Set(JSON.parse(localStorage.getItem("fnMmSndOff")||"[]")); }catch(e){}
 const mmAud=new Audio(); mmAud.preload="auto"; let mmAudStop=null, mmAudTok=0;
 function mmSoundEvents(m){
@@ -2225,13 +2229,23 @@ function mmSoundEvents(m){
   (m.heals||[]).forEach(v=>add(v[0],/shield|splash|keg/i.test(healName(v[5])||"")||(!v[5]&&v[4]>v[3])?"shield":"heal"));
   (m.reboots||[]).forEach(v=>add(v[0],"reboot",{v})); (m.cards||[]).forEach(v=>add(v[0],"card",{v}));
   (m.emotes||[]).forEach(v=>add(v[0],"emote"));
-  (m.moves||[]).forEach(v=>{ if(v[3]==="rift") add(v[0],"rift"); else if(v[3]==="zipline") add(v[0],"zipline"); else if(v[3]==="shockwave"||v[3]==="launchpad") add(v[0],"shockwave"); });
+  (m.moves||[]).forEach(v=>{ if(v[3]==="rift") add(v[0],"rift"); else if(v[3]==="zipline") add(v[0],"zipline"); else if(v[3]==="shockwave") add(v[0],"shockwave"); else if(v[3]==="launchpad") add(v[0],"launchpad"); });
+  const ld=landingOf(m); if(ld) add(ld[0],"land");
+  for(let i=1;i<m.path.length;i++) if(m.path[i][4]===3&&m.path[i-1][4]!==3) add(m.path[i][0],"car");
+  const typed=(m.chests||[]).some(v=>v.length>4); if(typed) (m.chests||[]).forEach(v=>{ if(v[4]===1) add(v[0],"ammo"); });
+  (m.loot||[]).forEach(v=>add(v[0],v[3]==="llama"?"llama":"drop",{v}));
+  (m.damage||[]).forEach(v=>add(v[0],"damage"));
+  (m.zones||[]).forEach(z=>{ add(z[0],"stormshrink"); add(z[1],"stormclosed"); });
+  (m.keys||[]).forEach(k=>add(k[0],/door opened/i.test(k[3]||"")?"vault":"key"));
+  if(m.death) add(m.death[0],"death");
+  if(m.placement===1) add(m.path[m.path.length-1][0]-.05,"victory");
   ev.sort((a,b)=>a.t-b.t); m._snd=ev; return ev;
 }
 // is that kind of thing showing on the map right now?
-function mmSndShown(e){ if(mmHidden.has("me")&&!["reboot","card"].includes(e.k)) return false;
+function mmSndShown(e){ if(mmHidden.has("me")&&!["reboot","card","stormshrink","stormclosed","victory"].includes(e.k)) return false;
   return ({bus:mmLand,chest:mmOpened,treasure:mmTre,elim:mmElims,down:mmDowns,shield:mmHeal,heal:mmHeal,reboot:mmReboots&&rebootShown(e.v||[]),card:mmCards&&cardShown(e.v||[]),
-    emote:mmEmotes,rift:mmRifts,zipline:mmMoves,shockwave:mmMoves})[e.k]!==false; }
+    emote:mmEmotes,rift:mmRifts,zipline:mmMoves,shockwave:mmMoves,launchpad:mmMoves,land:mmLand,car:mmCars,ammo:mmOpened,
+    llama:mmLoot&&lootShown(e.v||[]),drop:mmLoot&&lootShown(e.v||[]),damage:mmDmg,stormshrink:mmStorm,stormclosed:mmStorm,key:mmKeys,vault:mmKeys})[e.k]!==false; }
 function mmSoundsBetween(m,a,b){
   if(muted||!mmSnd) return; const ev=mmSoundEvents(m); let pick=null;
   for(const e of ev){ if(e.t<=a) continue; if(e.t>b) break; if(!mmSndOff.has(e.k)&&mmSndShown(e)) pick=e; }
@@ -2240,7 +2254,7 @@ function mmSoundsBetween(m,a,b){
 function mmPlaySound(e){
   clearTimeout(mmAudStop); mmAud.pause(); const tok=++mmAudTok;
   let src, start=0, dur=0;
-  if(e.k==="chest"){ const g=ITEMS.find(i=>i.id==="gizmo"); src=g.audio; start=Math.max(0,g.open-SEARCH); dur=1.0; }
+  if(e.k==="chest"||e.k==="drop"){ const g=ITEMS.find(i=>i.id==="gizmo"); src=g.audio; start=Math.max(0,g.open-SEARCH); dur=1.0; }
   else if(e.k==="treasure"){ const it=e.it; src=it.audio; start=Math.max(0,(it.open||.9)-SEARCH); }
   else src=MSND[e.k][1];
   mmAud.src=src; mmAud.muted=muted;
