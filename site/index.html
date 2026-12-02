@@ -854,6 +854,10 @@ const DPID={1:["Solid Gold A$AP Rocky","outfit",0],2:["Solid Gold A$AP Rocky's G
 // names older versions gave these ids (some were guesses) -> id
 const OLD_TRE={"a$ap rocky solid gold gauntlets (pickaxe) ?":1,"guanteletes de a$ap rocky de oro macizo (pico) ?":1,"plunder in paradise (loading screen)":2,"plunder in paradise (pantalla de carga)":2,
   "mercedes-amg g 63 (vehicle) ?":3,"mercedes-amg g 63 (vehículo) ?":3,"no trespassing (music track)":4,"no trespassing (pista musical)":4};
+// "Used a key (door opened)" only counts where there's a vault: someone else opening a vault across the map
+// changes a lock too, and that used to get pinned on the key you were carrying
+function keyNearVault(k){ if(!/door opened/i.test(k[3]||"")) return true; const [x,y]=toPx(k[1],k[2]);
+  return (SPOTS.v||[]).some(v=>Math.hypot(v[0]-x,v[1]-y)*PX_M<60); }
 function fixTre(n,id){ const m=String(id||n||"").match(/dpid_?item(\d+)/i); if(m&&DPID[+m[1]]) return DPID[+m[1]][0];
   const o=OLD_TRE[String(n||"").toLowerCase()]; return o?DPID[o][0]:n; }
 function ccFixTre(c){ if(c&&c.matches) c.matches.forEach(m=>{ if(m.tre) m.tre=m.tre.map(n=>fixTre(n)); }); return c; }
@@ -2333,7 +2337,7 @@ $("mmFile").onchange=e=>{
   const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
   rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(!d.matches||!d.matches.length) throw 0;
       const total=d.matches.length;
-      d.matches=d.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),(m.treasures||[]).forEach(t=>t[3]=fixTre(t[3])),m)).sort((a,b)=>new Date(b.start)-new Date(a.start)); d.file=f.name;
+      d.matches=d.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),(m.treasures||[]).forEach(t=>t[3]=fixTre(t[3])),m.keys&&(m.keys=m.keys.filter(keyNearVault)),m)).sort((a,b)=>new Date(b.start)-new Date(a.start)); d.file=f.name;
       if(!d.matches.length){ $("mmOut").innerHTML=`<div class="cres"><div class="sub2">This file has ${total} match${total===1?"":"es"}, but none of them have any path points. ReplayPaths couldn't find your movement in those replays.</div></div>`; e.target.value=""; return; }
       mm=d; cleanAll(); mmSel=0; mmT=1e9; try{ localStorage.setItem("fnPaths",JSON.stringify(d)); }catch(_){} if(cc) renderCC();
       $("mmOut").innerHTML=""; renderMap();
@@ -3355,7 +3359,7 @@ function applyAppData(d){
           const prof=cc&&cc.live&&ids[cc.profile]?cc.profile:Object.keys(ids).sort((a,b)=>ids[b]-ids[a])[0];
           cc={live:true, file:"your replays", at:Date.now(), matches:ms, profile:prof}; renderCC(); }
         // match map
-        const p=d.paths; if(p&&p.matches){ p.matches=p.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),(m.treasures||[]).forEach(t=>t[3]=fixTre(t[3])),m)).sort((a,b)=>new Date(b.start)-new Date(a.start));
+        const p=d.paths; if(p&&p.matches){ p.matches=p.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),(m.treasures||[]).forEach(t=>t[3]=fixTre(t[3])),m.keys&&(m.keys=m.keys.filter(keyNearVault)),m)).sort((a,b)=>new Date(b.start)-new Date(a.start));
           if(p.matches.length){ const keep=mm&&mm.matches&&mm.matches[mmSel]?mm.matches[mmSel].file:null;
             p.file="your replays"; mm=p; mm.available=p.available||p.matches.length;
             if(mmPendingOpen){ const f=mmPendingOpen; mmPendingOpen=null; const j=mm.matches.findIndex(m=>m.file===f); if(j>=0){ mmSel=j; mmT=1e9; stopPlay(); showTab("match-map",true); $("mmOut").innerHTML=""; renderMap(); if(cc) renderCC(); return; } } cleanAll(); const i=keep?mm.matches.findIndex(m=>m.file===keep):-1; if(i>=0) mmSel=i; else { mmSel=0; mmT=1e9; } if(cc) renderCC();
