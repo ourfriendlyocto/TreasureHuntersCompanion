@@ -3162,9 +3162,6 @@ function renderCC(){
     ${ccDaysHTML(ms)}
     <div class="ccbar"><button class="b1 again" id="ccUse" style="font-size:15px;padding:8px 14px">Use ${avg.toFixed(1)} chests/game in the calculator</button></div>
     </details>
-    <details class="panel ccp" data-k="maps" ${ccOpen.maps!==false?"open":""}><summary>Your maps</summary>
-    ${hotDropsHTML().replace(/^<div class="lbl" style="margin-top:16px">Your maps /,'<div class="lbl" style="margin-top:0">')||`<div class="note">Your maps show up once the PC app has read some replays with routes (or you import a paths.json on the Match Map).</div>`}
-    </details>
     <details class="panel ccp" data-k="matches" ${ccOpen.matches!==false?"open":""}><summary>Matches</summary>
     <div class="lbl" style="margin-top:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input id="ccSearch" class="ccsearch" placeholder="🔍 Search notes, modes, treasures…" value="${esc(ccQ)}"><button class="mmbtn ${mmFavOnly?"on":""}" id="ccFavOnly" style="text-transform:none;letter-spacing:0">★ Favorites only${FAVS.size?` (${ms.filter(m=>isFav(m.file)).length})`:""}</button></div>
     ${mmFavOnly&&!ms.some(m=>isFav(m.file))?`<div class="note">No favorites yet. Tap ☆ on a match to add it.</div>`:""}
