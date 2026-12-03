@@ -541,6 +541,8 @@ body.mmwide[data-tab="match-map"] .mm > .row.noapp .ghostbtn{margin:0;padding:6p
 .mmsecb .chev{display:inline-block;width:12px;font-size:12px}.mmsecb:hover{color:#fff}
 .mmsec.off .mmsecbody,.mmsec.off .mmsecx{display:none}
 .trgz{display:grid!important;grid-template-columns:repeat(3,1fr);place-items:center;gap:2px;padding:6px;box-sizing:border-box}.trgz img{width:100%;height:auto;max-height:100%;object-fit:contain}.trgz img:nth-child(4){grid-column:1/span 1;transform:translateX(50%)}.trgz img:nth-child(5){transform:translateX(50%)}
+.pz.trfix{cursor:pointer}.pz.trfix:hover{filter:brightness(1.15)}
+.trfixm{position:fixed;z-index:10001;max-width:min(360px,92vw);max-height:60vh;overflow:auto;display:flex;flex-wrap:wrap;gap:5px;background:#0f1a44;border:1px solid #2f4a8a;border-radius:12px;padding:10px;box-shadow:0 10px 28px rgba(0,0,0,.55)}.trfixm .lbl{width:100%}.trfixm .mmbtn{font-size:12.5px;padding:4px 8px}
 .sqc .n{display:inline-block;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:8px;background:var(--pc);color:#000;font-weight:900;margin-right:5px;font-size:10px}
 
 
@@ -862,6 +864,25 @@ const OLD_TRE={"solid gold a$ap rocky":1,"solid gold a$ap rocky's gauntlets":2,"
 // changes a lock too, and that used to get pinned on the key you were carrying
 function keyNearVault(k){ if(!/door opened/i.test(k[3]||"")) return true; const [x,y]=toPx(k[1],k[2]);
   return (SPOTS.v||[]).some(v=>Math.hypot(v[0]-x,v[1]-y)*PX_M<60); }
+// treasures you corrected by hand ("that treasure gizmo was really the Pirate Shop Access"): replay file + second -> name
+const PIRATE_NAME="Pirate Shop Access";
+let TFIX={}; try{ TFIX=JSON.parse(localStorage.getItem("fnTreFix")||"{}")||{}; }catch(e){}
+const tfixKey=(file,t)=>file&&t!=null?`${file}@${Math.round(t)}`:null;
+function tfixName(file,t,n){ const k=tfixKey(file,t); return k&&TFIX[k]?TFIX[k]:n; }
+function applyTfixPaths(m){ (m.treasures||[]).forEach(t=>{ const k=tfixKey(m.file,t[0]); if(k&&TFIX[k]){ if(t._n==null) t._n=t[3]; t[3]=TFIX[k]; t[4]=TFIX[k]===PIRATE_NAME?1:0; } else if(t._n!=null){ t[3]=t._n; t[4]=0; delete t._n; } }); return m; }
+function ccApplyTfix(){ (cc&&cc.matches||[]).forEach(m=>{ if(!m.treRaw) return; m.tre=m.treRaw.map(f=>tfixName(m.file,f.t,f.n)); m.pirate=m.treRaw.some(f=>f.p||tfixName(m.file,f.t,"")===PIRATE_NAME); }); }
+function trFixMenu(el,m,t){
+  document.querySelectorAll(".trfixm").forEach(x=>x.remove());
+  const k=tfixKey(m.file,t), cur=TFIX[k];
+  const opts=[[PIRATE_NAME,"🏴‍☠️"],...GIZMOS.map(g=>[g.name,"⚙️"]),["Treasure gizmo","⚙️"],...Object.values(DPID).map(([n])=>[n,"🏆"])];
+  const box=document.createElement("div"); box.className="trfixm";
+  box.innerHTML=`<div class="lbl" style="margin:0 0 6px">What was this treasure?</div>${opts.map(([n,e])=>`<button class="mmbtn ${cur===n?"on":""}" data-n="${esc(n)}">${e} ${esc(n)}</button>`).join("")}${cur?`<button class="mmbtn" data-n="">↩ Undo my change</button>`:""}`;
+  document.body.appendChild(box); const r=el.getBoundingClientRect(); box.style.left=Math.min(r.left,innerWidth-box.offsetWidth-10)+"px"; box.style.top=Math.min(r.bottom+6,innerHeight-box.offsetHeight-10)+"px";
+  box.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ const n=b.dataset.n; if(n) TFIX[k]=n; else delete TFIX[k];
+    try{ localStorage.setItem("fnTreFix",JSON.stringify(TFIX)); }catch(e){}
+    box.remove(); (mm&&mm.matches||[]).forEach(applyTfixPaths); ccApplyTfix(); delete m._snd; mmRebuild(); toast(n?`Saved: ${n}`:"Back to what the replay said"); });
+  setTimeout(()=>document.addEventListener("pointerdown",function f(e){ if(!e.target.closest(".trfixm")){ box.remove(); document.removeEventListener("pointerdown",f); } }),0);
+}
 function fixTre(n,id){ const m=String(id||n||"").match(/dpid_?item(\d+)/i); if(m&&DPID[+m[1]]) return DPID[+m[1]][0];
   const o=OLD_TRE[String(n||"").toLowerCase()]; return o?DPID[o][0]:n; }
 function ccFixTre(c){ if(c&&c.matches) c.matches.forEach(m=>{ if(m.tre) m.tre=m.tre.map(n=>fixTre(n)); }); return c; }
@@ -1609,12 +1630,12 @@ function squadChestCount(m){
 }
 function treasureChips(m){
   const esc=x=>String(x).replace(/[<&>"]/g,"");
-  let list=(m.treasures||[]).map(t=>({n:t[3],t:t[0],who:null,p:t[4]}));
+  let list=(m.treasures||[]).map(t=>({n:t[3],t:t[0],who:null,p:t[4],fix:true}));
   (m.squad||[]).forEach(p=>(p.treasures||[]).forEach(t=>list.push({n:t[3],t:t[0],who:p.player||"Teammate",p:t[4]})));
   if(!list.length){ const c=mmCcMatch(m); if(c&&c.tre.length) list=c.tre.map(n=>({n,t:null,who:null})); }
   if(!list.length) return "";
   const t0=m.path[0][0];
-  return `<div class="lbl" style="margin-top:10px">Treasures</div><div class="los">${list.sort((a,b)=>(a.t??0)-(b.t??0)).map(x=>`<span class="pz" style="--c:#ffd84a">${x.p?"🏴‍☠️":"🏆"} ${esc(x.n)}${x.t!=null?` <span style="opacity:.7">${mmClock(x.t-t0)}</span>`:""}${x.who?` <span style="opacity:.7">· ${esc(x.who)}</span>`:""}</span>`).join("")}</div>`;
+  return `<div class="lbl" style="margin-top:10px">Treasures</div><div class="los">${list.sort((a,b)=>(a.t??0)-(b.t??0)).map(x=>`<span class="pz ${x.fix&&m.file?"trfix":""}" ${x.fix&&m.file?`data-trfix="${x.t}" title="Wrong treasure? Tap to say what it really was"`:""} style="--c:#ffd84a">${x.p?"🏴‍☠️":"🏆"} ${esc(x.n)}${x.t!=null?` <span style="opacity:.7">${mmClock(x.t-t0)}</span>`:""}${x.who?` <span style="opacity:.7">· ${esc(x.who)}</span>`:""}</span>`).join("")}</div>`;
 }
 // Squad: you first, then teammates; tap a card to show/hide that person's route
 let mmHidden=new Set(), mmSqFor=null;
@@ -1983,6 +2004,7 @@ const TL_IDS=new Set(["mmGizmo","mmReboots","mmRifts","mmDmg","mmHeal","mmFights
   [["mmElims","fnMapElims",()=>mmElims=!mmElims],["mmDowns","fnMapDowns",()=>mmDowns=!mmDowns],["mmEmotes","fnMapEmotes",()=>mmEmotes=!mmEmotes],["mmReboots","fnMapReboots",()=>mmReboots=!mmReboots],["mmOpened","fnMapOpened",()=>mmOpened=!mmOpened],["mmTre","fnMapTre",()=>mmTre=!mmTre],["mmKeys","fnMapKeys",()=>mmKeys=!mmKeys],["mmMoves","fnMapMoves",()=>mmMoves=!mmMoves],["mmCars","fnMapCars",()=>mmCars=!mmCars],["mmLand","fnMapLand",()=>mmLand=!mmLand],["mmBus","fnMapBus",()=>mmBus=!mmBus],["mmRifts","fnMapRifts",()=>mmRifts=!mmRifts],["mmDmg","fnMapDmg",()=>mmDmg=!mmDmg],["mmHeal","fnMapHeal",()=>mmHeal=!mmHeal],["mmFights","fnMapFights",()=>mmFights=!mmFights],["mmLoot","fnMapLoot",()=>mmLoot=!mmLoot],["mmCards","fnMapCards",()=>mmCards=!mmCards],["mmGizmo","fnMapGizmo",()=>mmGizmo=!mmGizmo]].forEach(([id,key,flip])=>{
     if($(id)) $(id).onclick=()=>{ const v=flip(); try{localStorage.setItem(key,v?"1":"0")}catch(e){} $(id).classList.toggle("on",v); if(TL_IDS.has(id)) mmRebuild(); else renderMap(); }; });
   secWire();
+  document.querySelectorAll("#mmOut [data-trfix]").forEach(el=>el.onclick=()=>trFixMenu(el,mmMatch(),+el.dataset.trfix));
   if($("mmSqCh")) $("mmSqCh").onclick=()=>setInclSquad(!inclSquad);
   if($("mmSqEst")) $("mmSqEst").onclick=()=>setInclEst(!inclEst);
   $("mmStorm").onclick=()=>{ mmStorm=!mmStorm; try{localStorage.setItem("fnMapStorm",mmStorm?"1":"0")}catch(e){} $("mmStorm").classList.toggle("on",mmStorm); renderMap(); };
@@ -2351,7 +2373,7 @@ $("mmFile").onchange=e=>{
   const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
   rd.onload=()=>{ try{ const d=JSON.parse(rd.result); if(!d.matches||!d.matches.length) throw 0;
       const total=d.matches.length;
-      d.matches=d.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),(m.treasures||[]).forEach(t=>t[3]=fixTre(t[3])),m.keys&&(m.keys=m.keys.filter(keyNearVault)),m)).sort((a,b)=>new Date(b.start)-new Date(a.start)); d.file=f.name;
+      d.matches=d.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),(m.treasures||[]).forEach(t=>t[3]=fixTre(t[3])),applyTfixPaths(m),m.keys&&(m.keys=m.keys.filter(keyNearVault)),m)).sort((a,b)=>new Date(b.start)-new Date(a.start)); d.file=f.name;
       if(!d.matches.length){ $("mmOut").innerHTML=`<div class="cres"><div class="sub2">This file has ${total} match${total===1?"":"es"}, but none of them have any path points. ReplayPaths couldn't find your movement in those replays.</div></div>`; e.target.value=""; return; }
       mm=d; cleanAll(); mmSel=0; mmT=1e9; try{ localStorage.setItem("fnPaths",JSON.stringify(d)); }catch(_){} if(cc) renderCC();
       $("mmOut").innerHTML=""; renderMap();
@@ -2759,7 +2781,9 @@ function ccFromJson(d){
   const ms=(d.Matches||[]).filter(m=>m.IsBattleRoyale!==false && !m.NotTrackedOwner);
   return ms.map(m=>({ file:m.ReplayFile||null, t:utcStr(m.MatchStartUtc||m.AnalyzedAtUtc), mode:prettyMode(m.Playlist), player:m.PlayerName||"", id:m.EpicId||m.PlayerName||"",
     place:m.Placement??null, players:m.TotalPlayers??null, elims:m.Eliminations??null, chests:m.ChestsOpened||0, ammo:m.AmmoBoxesOpened||0,
-    tre:(m.TreasureFinds||[]).map(f=>fixTre(f.DisplayName||f.Item||f.PrizeId||"Treasure",f.PrizeId)), pirate:(m.TreasureFinds||[]).some(f=>f.IsPirateToken),
+    tre:(m.TreasureFinds||[]).map(f=>tfixName(m.ReplayFile,f.ObtainedAtSeconds,fixTre(f.DisplayName||f.Item||f.PrizeId||"Treasure",f.PrizeId))),
+    pirate:(m.TreasureFinds||[]).some(f=>f.IsPirateToken||tfixName(m.ReplayFile,f.ObtainedAtSeconds,"")===PIRATE_NAME),
+    treRaw:(m.TreasureFinds||[]).map(f=>({t:f.ObtainedAtSeconds, n:fixTre(f.DisplayName||f.Item||f.PrizeId||"Treasure",f.PrizeId), p:!!f.IsPirateToken})),
     mates:(m.Teammates||[]).map(t=>({name:t.Name, chests:t.ChestsSeen||0})), mateChests:(m.Teammates||[]).reduce((a,t)=>a+(t.ChestsSeen||0),0) }));
 }
 function ccFromCsv(txt){
@@ -3372,7 +3396,7 @@ function applyAppData(d){
           const prof=cc&&cc.live&&ids[cc.profile]?cc.profile:Object.keys(ids).sort((a,b)=>ids[b]-ids[a])[0];
           cc={live:true, file:"your replays", at:Date.now(), matches:ms, profile:prof}; renderCC(); }
         // match map
-        const p=d.paths; if(p&&p.matches){ p.matches=p.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),(m.treasures||[]).forEach(t=>t[3]=fixTre(t[3])),m.keys&&(m.keys=m.keys.filter(keyNearVault)),m)).sort((a,b)=>new Date(b.start)-new Date(a.start));
+        const p=d.paths; if(p&&p.matches){ p.matches=p.matches.filter(m=>m.path&&m.path.length>4).map(m=>(m.start=utcStr(m.start),(m.treasures||[]).forEach(t=>t[3]=fixTre(t[3])),applyTfixPaths(m),m.keys&&(m.keys=m.keys.filter(keyNearVault)),m)).sort((a,b)=>new Date(b.start)-new Date(a.start));
           if(p.matches.length){ const keep=mm&&mm.matches&&mm.matches[mmSel]?mm.matches[mmSel].file:null;
             p.file="your replays"; mm=p; mm.available=p.available||p.matches.length;
             if(mmPendingOpen){ const f=mmPendingOpen; mmPendingOpen=null; const j=mm.matches.findIndex(m=>m.file===f); if(j>=0){ mmSel=j; mmT=1e9; stopPlay(); showTab("match-map",true); $("mmOut").innerHTML=""; renderMap(); if(cc) renderCC(); return; } } cleanAll(); const i=keep?mm.matches.findIndex(m=>m.file===keep):-1; if(i>=0) mmSel=i; else { mmSel=0; mmT=1e9; } if(cc) renderCC();
