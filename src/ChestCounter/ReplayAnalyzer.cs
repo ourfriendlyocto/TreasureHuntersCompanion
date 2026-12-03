@@ -95,6 +95,9 @@ public sealed class ReplayAnalyzer : FortniteReplayReader.ReplayReader
 
     /// <summary>One treasure prize handler granted to a player (one per treasure obtained).</summary>
     private sealed record GrantEvent(float Time, uint PlayerStateActor, int ElementId, string Handler);
+    /// <summary>Every ability-list change that hands out a treasure, written out in full (for working out what the prize was).</summary>
+    public readonly List<string> GrantDetails = new();
+    private readonly Dictionary<uint, string> _guidNames = new();
     private readonly List<GrantEvent> _grants = new();
 
     /// <summary>Bump when the analysis changes so that existing replays are re-analyzed.</summary>
@@ -160,14 +163,31 @@ public sealed class ReplayAnalyzer : FortniteReplayReader.ReplayReader
                 return;
             }
             pos += (int)deletes * 32;
+            var dump = new List<string>(); var hadHandler = false;
             for (var i = 0; i < changed; i++)
             {
                 var elementId = (int)Read(32);
+                var props = new List<string>();
                 while (true)
                 {
                     var handle = ReadPacked();
                     if (handle == 0) break;
                     var numBits = (int)ReadPacked();
+                    if (numBits >= 0 && pos + numBits <= bits && numBits <= 512)
+                    {
+                        // remember every property: as a packed object id (with its name if known) and as raw bits
+                        var keep = pos; var sbv = new System.Text.StringBuilder();
+                        for (var k = 0; k < numBits; k += 8) { uint by = 0; for (var q = 0; q < 8 && k + q < numBits; q++) by |= (uint)((data[(pos + k + q) >> 3] >> ((pos + k + q) & 7)) & 1) << q; sbv.Append(by.ToString("x2")); }
+                        string named = "";
+                        if (numBits is 8 or 16 or 24 or 32 or 40)
+                        {
+                            uint g = 0; var p2 = pos;
+                            for (var shift = 0; p2 < keep + numBits; shift += 7) { uint b = 0; for (var q = 0; q < 8; q++) { b |= (uint)((data[p2 >> 3] >> (p2 & 7)) & 1) << q; p2++; } g |= (b >> 1) << shift; if ((b & 1) == 0) break; }
+                            if (_guidNames.TryGetValue(g, out var gn)) named = $" = {gn}";
+                        }
+                        props.Add($"h{handle}:{numBits}b {sbv}{named}");
+                        pos = keep;
+                    }
                     if (numBits < 0 || pos + numBits > bits) return;
                     if (numBits is 8 or 16 or 24 or 32 or 40)
                     {
@@ -182,6 +202,7 @@ public sealed class ReplayAnalyzer : FortniteReplayReader.ReplayReader
                         pos = start + numBits;
                         if (_treasureHandlerGuids.TryGetValue(guid, out var handler))
                         {
+                            hadHandler = true;
                             var actor = Channels[channel]?.ActorId ?? 0;
                             if (!_grants.Any(g => g.PlayerStateActor == actor && g.ElementId == elementId))
                             {
@@ -194,6 +215,12 @@ public sealed class ReplayAnalyzer : FortniteReplayReader.ReplayReader
                         pos += numBits;
                     }
                 }
+                dump.Add($"  element {elementId}: {string.Join(" | ", props)}");
+            }
+            if (hadHandler && GrantDetails.Count < 400)
+            {
+                GrantDetails.Add($"{Now,8:0.0} treasure grant on actor {Channels[channel]?.ActorId}: {changed} changed, {deletes} removed");
+                GrantDetails.AddRange(dump);
             }
         }
         catch (Exception e) when (e is IndexOutOfRangeException or InvalidDataException)
@@ -319,6 +346,7 @@ public sealed class ReplayAnalyzer : FortniteReplayReader.ReplayReader
     /// </summary>
     protected override void OnNetGuidExported(uint netGuid, string pathName)
     {
+        _guidNames[netGuid] = pathName.Length > 120 ? pathName[^120..] : pathName;
         if (Environment.GetEnvironmentVariable("CHESTCOUNTER_DEBUG") == "3")
         {
             Console.Error.WriteLine($"EXP {Now,7:F1}s {pathName}");

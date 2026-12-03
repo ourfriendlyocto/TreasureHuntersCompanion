@@ -16,7 +16,7 @@ using Unreal.Core.Contracts;
 using Unreal.Core.Models;
 using Unreal.Core.Models.Enums;
 
-const int CacheVersion = 23; // 23: sprite gizmos you used; 22: 22: health from unnamed health set blocks; 21: rift vs launch pad; 20: health from FortHealthSet; 19: rifts; 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
+const int CacheVersion = 24; // 24: treasure grant details in debug; 23: 23: sprite gizmos you used; 22: 22: health from unnamed health set blocks; 21: rift vs launch pad; 20: health from FortHealthSet; 19: rifts; 18: health from your player state; 17: damage, heals, fights, llamas/supply drops, reboot cards; 16: reboots; 15: emotes, overdrive grenades; 14: ziplines and shockwaves
 // 4: downs, keys, kill feed timing
 const int FirstPort = 47123;
 
@@ -172,7 +172,17 @@ JsonObject ReadReplay(FileInfo f)
     try
     {
         using var ms = new MemoryStream(bytes, false);
-        rec = new ChestCounter.ReplayAnalyzer().Analyze(ms, f.Name, "");
+        var an = new ChestCounter.ReplayAnalyzer();
+        rec = an.Analyze(ms, f.Name, "");
+        // what the replay says when a treasure is handed out (to tell a Pirate Shop Access token from a gizmo)
+        if (PathRead.DebugDir != null && an.GrantDetails.Count > 0)
+            try
+            {
+                var tl = new List<string> { "treasures found: " + string.Join("; ", (rec.TreasureFinds ?? new()).Select(t => $"{t.ObtainedAtSeconds:0.0}s {t.Item} ({t.RawItem})")) };
+                tl.AddRange(an.GrantDetails);
+                File.WriteAllLines(Path.Combine(PathRead.DebugDir, Path.GetFileNameWithoutExtension(f.Name) + ".grants.txt"), tl);
+            }
+            catch { }
         rec.IsBattleRoyale = ChestCounter.Profiles.IsBattleRoyalePlaylist(rec.Playlist) && ChestCounter.Profiles.IsSupportedVersion(rec);
         entry["chests"] = JsonSerializer.SerializeToNode(rec);
     }
